@@ -2,7 +2,7 @@
 // Tier A rules: reporting authorization, unit binding, period succession, revisions, affected flags, reviews.
 const { expect } = require('chai');
 const { ethers } = require('hardhat');
-const { ZERO, deployAll, registerUnits, journal, vector, streamInput, closeInput, atb, POLICY } = require('./helpers');
+const { ZERO, deployAll, deployATB, registerUnits, journal, vector, streamInput, closeInput, atb, POLICY } = require('./helpers');
 
 const J1 = journal('case-1-foga-sponsor-paid');
 const V1 = vector('case-1-foga-sponsor-paid');
@@ -102,10 +102,7 @@ describe('ATBRegistry: streams and authorization', function () {
     await expect(env.registry.connect(env.issuer).openStream({ ...base, measurement: atb.MEASUREMENT['quantity-only'] })).to.be.revertedWithCustomError(env.registry, 'UnitOfAccountNotAllowed');
     await expect(env.registry.connect(env.issuer).openStream({ ...base, measurement: 7 })).to.be.revertedWithCustomError(env.registry, 'InvalidMeasurement');
     await expect(env.registry.connect(env.issuer).openStream({ ...base, basis: 3 })).to.be.revertedWithCustomError(env.registry, 'InvalidBasis');
-    const Journal = await ethers.getContractFactory('ATBJournal');
-    const Registry = await ethers.getContractFactory('ATBRegistry');
-    const otherRegistry = await Registry.deploy();
-    const foreign = await Journal.deploy(await otherRegistry.getAddress());
+    const { journal: foreign } = await deployATB();
     await expect(env.registry.connect(env.issuer).openStream({ ...base, journal: await foreign.getAddress() })).to.be.revertedWithCustomError(env.registry, 'JournalRegistryMismatch');
   });
 

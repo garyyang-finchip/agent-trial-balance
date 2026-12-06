@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+'use strict';
+// Builds and signs the transactions of the Agent Trial Balance Sepolia evidence run offline, for broadcast
+// through any JSON-RPC endpoint (eth_sendRawTransaction). Same steps as scripts/sepolia-evidence.js, in two phases:
+//
+//   phase A: deploy the three libraries, ATBRegistry and ATBJournal(registry), register the evidence Unit on the live ERC-8454
+//            Unit Registry (the Unit id is read from the receipt afterwards)
+//   phase B: open the stream, register the Base Chart v1, bind it, post the six postings of case 1, close
+//            period 1, fund the reviewer, record the review, publish the ERC-8454 extension assertion
+//
+//   node tools/sepolia/build-txs.js --phase A --deployer-key <file> --nonce 0 --first-nonce 0 --gas <json> [--max-fee-gwei 2]
+//   node tools/sepolia/build-txs.js --phase B --deployer-key <file> --reviewer-key <file> --nonce 6 --first-nonce 0 --unit-id 32 --gas <json>
+//
+// --gas is a JSON object of gas limits by step label (taken from live eth_estimateGas plus a margin).
+// Output: JSON with the signed raw transactions, their hashes and the expected values the run must reproduce.
+const fs = require('fs');
+const path = require('path');
+const { ethers } = require('ethers');
+const atb = require('../lib/atb');
+
+const ROOT = path.join(__dirname, '..', '..');
+const ASSETS = path.join(ROOT, 'assets', 'erc-atb');
+const ART = path.join(ROOT, 'artifacts', 'assets', 'erc-atb', 'contracts');
+const AUF_UNIT_REGISTRY = '0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8';
+const AUF_ASSERTION_REGISTRY = '0xC4f30AfAFFC9E5a7bDEd58c411B87ABe3FBbEd00';
+const EXTENSION_PROFILE = 'x:finchtech.ai:atb:period-close@1';
+const CHAIN_ID = 11155111n;
+
+const args = process.argv.slice(2);
+const arg = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
+const phase = arg('--phase', 'A');
+const deployer = new ethers.Wallet(JSON.parse(fs.readFileSync(arg('--deployer-key'), 'utf8')).privateKey);
+const reviewer = arg('--reviewer-key') ? new ethers.Wallet(JSON.parse(fs.readFileSync(arg('--reviewer-key'), 'utf8')).privateKey) : null;
+const nonce0 = Number(arg('--nonce', '0'));
+const gas = JSON.parse(arg('--gas', '{}'));
+const maxFee = ethers.parseUnits(arg('--max-fee-gwei', '2'), 'gwei');
+const prio = ethers.parseUnits(arg('--priority-gwei', '0.001'), 'gwei');
+const defaultGas = BigInt(arg('--default-gas', '3000000'));
+
+const artifact = (name, sub = '') => JSON.parse(fs.readFileSync(path.join(ART, sub, `${name}.sol`, `${name}.json`), 'utf8'));
+const Registry = artifact('ATBRegistry');
+const Journal = artifact('ATBJournal');
+const iReg = new ethers.Interface(Registry.abi);
+const iJou = new ethers.Interface(Journal.abi);
+const iAuf = new ethers.Interface(artifact('IAUFUnitRegistry', 'interfaces').abi);
+const iAr = new ethers.Interface(['function assertStatement((uint8 kind,uint256 unitId,uint32 version,bytes32 profileId,bytes32 contentHash,string contentURI,uint64 validFrom,uint64 validUntil,bytes32 supersedes,bytes payload) input) returns (bytes32)']);
+
+const chart = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));
+const policy = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json'), 'utf8'));
+const loaded = atb.loadChart(chart);
+
+// deployment order from --first-nonce: ATBRegistryLogic, ATBJournalPosting, ATBJournalSealing, ATBRegistry, ATBJournal
+const firstNonce = Number(arg('--first-nonce', '0'));
+const at = (k) => ethers.getCreateAddress({ from: deployer.address, nonce: firstNonce + k });
+const libAddr = { ATBRegistryLogic: at(0), ATBJournalPosting: at(1), ATBJournalSealing: at(2) };
+const registryAddr = at(3);
+const journalAddr = at(4);
+
+/** Replaces the library placeholders of an artifact's bytecode with the given addresses. */
+function link(art) {
+  let hex = art.bytecode.slice(2);
+  for (const file of Object.keys(art.linkReferences || {})) {
+    for (const [name, refs] of Object.entries(art.linkReferences[file])) {
+      const addr = libAddr[name].slice(2).toLowerCase();
+      for (const { start, length } of refs) hex = hex.slice(0, start * 2) + addr + hex.slice((start + length) * 2);
+    }
+  }
+  if (hex.includes('__')) throw new Error('unlinked placeholder left in ' + art.contractName);
+  return '0x' + hex;
+}
+
+const definition = {
+  auf: '1.0',
+  kind: 'unit-definition',
+  unit: { name: 'FOGA reference agent (Agent Trial Balance evidence)', summary: 'One running agent with one settlement wallet, one model-provider account and a sponsor.', tags: ['agent', 'atb-evidence'] },
+  elements: [{ kind: 'agent', ref: `eip155:11155111:${deployer.address}` }],
+  relations: [],
+  ports: [{ id: 'settlement', direction: 'inout', class: 'funds' }],
+  authorities: [{ role: 'definition-controller', account: `eip155:11155111:${deployer.address}` }, { role: 'financial-reporting', account: `eip155:11155111:${deployer.address}` }],
+  validity: { from: '2026-11-01T00:00:00Z' },
+};
+const boundaryHash = atb.canonicalHash(definition);
+
+const out = { phase, deployer: deployer.address, libraries: libAddr, registry: registryAddr, journal: journalAddr, unitRegistry: AUF_UNIT_REGISTRY, assertionRegistry: AUF_ASSERTION_REGISTRY, boundaryHash, definition, txs: [] };
+
+async function sign(wallet, label, nonce, to, data, value = 0n) {
+  const tx = { type: 2, chainId: CHAIN_ID, nonce, to, data, value, gasLimit: BigInt(gas[label] || defaultGas), maxFeePerGas: maxFee, maxPriorityFeePerGas: prio };
+  const raw = await wallet.signTransaction(tx);
+  out.txs.push({ label, from: wallet.address, nonce, to, gasLimit: tx.gasLimit.toString(), hash: ethers.keccak256(raw), raw, unsigned: { to, data, value: '0x' + value.toString(16), from: wallet.address } });
+}
+
+async function main() {
+  let n = nonce0;
+  if (phase === 'A') {
+    for (const name of ['ATBRegistryLogic', 'ATBJournalPosting', 'ATBJournalSealing']) {
+      await sign(deployer, `deploy ${name}`, n++, null, artifact(name, 'libraries').bytecode);
+    }
+    await sign(deployer, 'deploy ATBRegistry', n++, null, link(Registry));
+    const jdata = ethers.concat([link(Journal), ethers.AbiCoder.defaultAbiCoder().encode(['address'], [registryAddr])]);
+    await sign(deployer, 'deploy ATBJournal', n++, null, jdata);
+    await sign(deployer, 'registerUnit', n++, AUF_UNIT_REGISTRY, iAuf.encodeFunctionData('registerUnit', [deployer.address, boundaryHash, 'ipfs://atb-evidence/unit-definition.json', []]));
+  } else {
+    const unitId = BigInt(arg('--unit-id'));
+    const streamId = 1n;
+    const journalDoc = JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'cases', 'case-1-foga-sponsor-paid.journal.json'), 'utf8'));
+    journalDoc.stream.unit = { registry: AUF_UNIT_REGISTRY, unitId: Number(unitId), version: 1, boundaryHash };
+    journalDoc.stream.streamId = Number(streamId);
+    const authorization = {
+      atb: '1.0', kind: 'reporting-authorization',
+      unit: { registry: AUF_UNIT_REGISTRY, unitId: Number(unitId), version: 1, boundaryHash },
+      authorizationKind: 'definition-controller',
+      issuer: `eip155:11155111:${deployer.address}`,
+      grantedBy: 'Unit Definition version 1, authorities: financial-reporting',
+      scope: 'All rights and obligations of the Unit Definition version 1.',
+      validFrom: '2026-11-01T00:00:00Z',
+    };
+    journalDoc.stream.authorization = { kind: 'definition-controller', document: 'ipfs://atb-evidence/authorization.json' };
+    const res = atb.resolveJournal(journalDoc, { chart, policy });
+    if (res.violations.length) throw new Error('violations ' + JSON.stringify(res.violations));
+    const close = res.closes[0];
+    const authorizationHash = atb.canonicalHash(authorization);
+    await sign(deployer, 'openStream', n++, registryAddr, iReg.encodeFunctionData('openStream', [{
+      unit: { unitRegistry: AUF_UNIT_REGISTRY, unitId, unitVersion: 1, boundaryHash },
+      basis: atb.BASIS.self, measurement: atb.MEASUREMENT.financial, authorizationKind: atb.AUTHORIZATION['definition-controller'],
+      policyId: atb.policyId(policy), unitOfAccount: atb.denominationId('USD'), openedFrom: atb.toUnix(journalDoc.stream.openedFrom),
+      authorizationHash, authorizationURI: 'ipfs://atb-evidence/authorization.json', descriptorURI: 'ipfs://atb-evidence/stream.json', journal: journalAddr,
+    }]));
+    const accounts = loaded.accounts.map((a) => [a.accountId, a.nature, a.class, a.flags]);
+    await sign(deployer, 'registerChart', n++, journalAddr, iJou.encodeFunctionData('registerChart', [accounts]));
+    await sign(deployer, 'initStream', n++, journalAddr, iJou.encodeFunctionData('initStream', [streamId, loaded.chartId]));
+    for (const p of res.postings) {
+      const s = p.struct;
+      await sign(deployer, `post ${p.ref}`, n++, journalAddr, iJou.encodeFunctionData('post', [streamId, {
+        postingRef: s.postingRef, periodIndex: s.periodIndex, occurredAt: s.occurredAt, kind: s.kind, cashActivity: s.cashActivity, support: s.support,
+        correctionRef: s.correctionRef, measurementHash: s.measurementHash, evidenceHash: s.evidenceHash, dimensionsHash: s.dimensionsHash, memoHash: s.memoHash,
+        amounts: s.amounts.map(([a, v]) => ({ accountId: a, amount: v })),
+        quantities: s.quantities.map(([a, se, q, c]) => ({ accountId: a, seriesId: se, quantity: q, crossing: c })),
+      }]));
+    }
+    const f = close.fields;
+    await sign(deployer, 'closePeriod 1', n++, registryAddr, iReg.encodeFunctionData('closePeriod', [{
+      streamId, periodIndex: f.periodIndex, periodStart: f.periodStart, periodEnd: f.periodEnd, prevCloseHash: f.prevCloseHash, revises: f.revises,
+      unitVersion: 1, boundaryHash, policyId: f.policyId, journalRoot: f.journalRoot, postingCount: f.postingCount, trialBalanceRoot: f.trialBalanceRoot,
+      quantityRoot: f.quantityRoot, debitTotal: f.debitTotal, creditTotal: f.creditTotal, activity: f.activity, documentHash: f.documentHash,
+      closeURI: 'ipfs://atb-evidence/period-close-1.json',
+    }]));
+    await sign(deployer, 'fund reviewer', n++, reviewer.address, '0x', ethers.parseEther(arg('--reviewer-funding', '0.01')));
+    const review = {
+      atb: '1.0', kind: 'review', closeHash: close.closeHash, closeVersion: 1, reviewer: `eip155:11155111:${reviewer.address}`, reviewKind: 'recomputation', conclusion: 'consistent',
+      scope: { claims: ['amount', 'classification'], periods: [1], sources: ['the published journal of stream 1'], notCovered: ['the sponsor letter was not obtained from the sponsor'] },
+      procedures: ['Replayed the six postings of the journal under the Base Chart v1 and the base policy; the journal, trial balance and quantity roots, the totals and the document hash equal the close.'],
+      findings: [{ claim: 'amount', result: 'consistent' }, { claim: 'classification', result: 'consistent', note: 'the sponsor settlement is classified as a non-repayable contribution on the issuer\'s copy of the sponsor letter' }],
+    };
+    const reviewInput = { closeHash: close.closeHash, kind: 2, conclusion: 1, scopeHash: atb.canonicalHash(review.scope), reportHash: atb.canonicalHash(review), reportURI: 'ipfs://atb-evidence/review-1.json' };
+    await sign(reviewer, 'review', Number(arg('--reviewer-nonce', '0')), registryAddr, iReg.encodeFunctionData('review', [reviewInput]));
+    const assertion = { kind: 4, unitId, version: 1, profileId: atb.utf8Hash(EXTENSION_PROFILE), contentHash: close.closeHash, contentURI: 'ipfs://atb-evidence/period-close-1.json', validFrom: 0, validUntil: 0, supersedes: ethers.ZeroHash, payload: '0x' };
+    await sign(deployer, 'assertStatement', n++, AUF_ASSERTION_REGISTRY, iAr.encodeFunctionData('assertStatement', [assertion]));
+    const reviewId = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(['bytes32', 'address', 'uint8', 'uint8', 'bytes32', 'bytes32'], [close.closeHash, reviewer.address, 2, 1, reviewInput.scopeHash, reviewInput.reportHash]));
+    out.expected = {
+      unitId: unitId.toString(), streamId: streamId.toString(), chartId: loaded.chartId, policyId: atb.policyId(policy), authorizationHash, authorization,
+      postingHashes: res.postings.map((p) => ({ ref: p.ref, postingHash: p.hash })),
+      close: { closeHash: close.closeHash, documentHash: close.documentHash, ...JSON.parse(JSON.stringify(f, (k, v) => (typeof v === 'bigint' ? v.toString() : v))) },
+      closeDocument: JSON.parse(JSON.stringify(close.document, (k, v) => (typeof v === 'bigint' ? v.toString() : v))),
+      review, reviewInput, reviewId, reviewer: reviewer.address,
+      assertion: { profile: EXTENSION_PROFILE, profileId: assertion.profileId, contentHash: close.closeHash },
+    };
+  }
+  console.log(JSON.stringify(out, (k, v) => (typeof v === 'bigint' ? v.toString() : v), 2));
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

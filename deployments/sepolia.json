@@ -1,0 +1,292 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployer": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+  "reviewer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+  "erc8454": {
+    "unitRegistry": "0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8",
+    "assertionRegistry": "0xC4f30AfAFFC9E5a7bDEd58c411B87ABe3FBbEd00"
+  },
+  "contracts": {
+    "ATBRegistryLogic": "0xFdf6B1084e5CA784df3119B1B47f3e0E5Bbf62ec",
+    "ATBJournalPosting": "0x6Bd0189EF0a5DAdb9ee27e1f89d38C104aAc79b1",
+    "ATBJournalSealing": "0x093C4bf299A3C1E41A4Ee78C550162dF8058b3dc",
+    "ATBRegistry": "0xB22f272eB616735b0E3399962c97F4060a52Af5C",
+    "ATBJournal": "0xe601B0263817cFBa4E0011535Ec5C115de9a408F"
+  },
+  "interfaces": {
+    "IATBRegistry": "0x986b9828",
+    "IATBJournal": "0x67aba376"
+  },
+  "compiler": {
+    "solc": "0.8.28",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "cancun",
+    "viaIR": false
+  },
+  "unit": {
+    "unitId": "32",
+    "version": 1,
+    "boundaryHash": "0x97e274a69fe3d26d85e1dd272ad2a09bba398f7b39ed095081f75c7d83b07049",
+    "document": "sepolia/unit-definition.json"
+  },
+  "stream": {
+    "streamId": "1",
+    "basis": "self",
+    "measurement": "financial",
+    "authorizationKind": "definition-controller",
+    "authorizationVerified": true,
+    "policyId": "0x0e9ec251a58011ed8a319392e0aa31d6b9fbff4227fe73984950b4f7be5535f1",
+    "unitOfAccount": "USD",
+    "chartId": "0x6d5bb82f9c9858164fb30ebbd9cfd24fab67b67824bf4a31e8f611d2132fdf5e",
+    "authorizationHash": "0x7ff6b872ce93b485bbb2b4ba89b90c50210c653e52901c8fb9f39b002ff6ba56",
+    "authorization": "sepolia/authorization.json"
+  },
+  "journal": {
+    "case": "case-1-foga-sponsor-paid",
+    "postings": [
+      {
+        "ref": "c1-p1",
+        "postingHash": "0x6b078331c1d44c58b24ef4de43ecd7bb9a0e845c824ee6977bb110b7e5e1d253"
+      },
+      {
+        "ref": "c1-p2",
+        "postingHash": "0x9503b54f6184b72e64b52b8eb4338d3024824d354a3e01c096a8bc58cdade993"
+      },
+      {
+        "ref": "c1-p3",
+        "postingHash": "0xb0bb086437daf5ede55c8916f8419f84df68284034a5cc063455fa1c89d99b6b"
+      },
+      {
+        "ref": "c1-p4",
+        "postingHash": "0x99d3a1fe3d4e83b3cc56369098be6884be173c49758060709c0b4de66895d546"
+      },
+      {
+        "ref": "c1-p5",
+        "postingHash": "0x9a4ec04f6cb9903ec91e457c1117e63ed1d40d70423f7680421a401470b5b069"
+      },
+      {
+        "ref": "c1-p6",
+        "postingHash": "0x845e9f8f532827237aadbeca75f959dad69eda49fec87ddad49972014edc9d6f"
+      }
+    ],
+    "note": "posting hashes, journal root, trial balance root and quantity root equal assets/erc-atb/vectors/case-1-foga-sponsor-paid.expected.json; the close hash differs from the vector only through the Unit binding and the authorization in the close document"
+  },
+  "close": {
+    "periodIndex": 1,
+    "version": 1,
+    "periodStart": 1793491200,
+    "periodEnd": 1796083200,
+    "closeHash": "0xdcf633f4b60c96e959e3cc0cb23c07a513ba81d125dc8ceeb7de270273117f20",
+    "documentHash": "0x623f8d6f716ad6c3c524da06e9ffca74442c709841bcb6b7f899682dd8239ff6",
+    "journalRoot": "0x1af70f8f028a6ce52028d9bddeafb3ff669e8f63e2327552a34ce5e627d98796",
+    "trialBalanceRoot": "0x6b0260715c58d7ad655155dc6143e6a00e1d6f1a7e8d1ca54701e5d1755562d1",
+    "quantityRoot": "0xf22060ae5ed103a65450d90b66d790b0de73fb0f50878265e13c414cfa4cfc29",
+    "postingCount": 6,
+    "debitTotal": "44000",
+    "creditTotal": "44000",
+    "document": "sepolia/period-close-1.json",
+    "statements": {
+      "result": {
+        "income": "100.00",
+        "expenses": "120.00",
+        "netResult": "-20.00"
+      },
+      "flows": {
+        "carriedIn": "50.00",
+        "operating": "50.00",
+        "closing": "100.00",
+        "nonCashSupport": "90.00"
+      },
+      "position": {
+        "assets": "120.00",
+        "liabilities": "0.00",
+        "netAssets": "120.00"
+      }
+    }
+  },
+  "review": {
+    "reviewId": "0x929c434a8edceb58ab20ef525c8fd214d3e933db73d5e31cd4e45f2e4306968c",
+    "kind": "recomputation",
+    "conclusion": "consistent",
+    "reportHash": "0x92d418ae25c53384497c69b02d69e69b9c25dd3bfa8328e4741457698d64dc1c",
+    "scopeHash": "0x8a6785b367ec146758d97e6246f83f26addd5d0002e77f12a759fc8c48b01b19",
+    "document": "sepolia/review-1.json"
+  },
+  "assertion": {
+    "assertionId": "0xd0498d2ee51c4c5f51001348a0eca83e2e75e22e6755763243f9c1682b9b7610",
+    "kind": 4,
+    "profile": "x:finchtech.ai:atb:period-close@1",
+    "profileId": "0x7408cbf6b21688eb1282ff4c8493dd560ff0a6639e1c4cf30d2ebf7635c57d17",
+    "contentHash": "0xdcf633f4b60c96e959e3cc0cb23c07a513ba81d125dc8ceeb7de270273117f20",
+    "byController": true
+  },
+  "readBack": {
+    "block": 12283100,
+    "latestClose_1_1": "0xdcf633f4b60c96e959e3cc0cb23c07a513ba81d125dc8ceeb7de270273117f20",
+    "isAffected": false,
+    "reviewCount": 1,
+    "streamCount": 1,
+    "closingOf_1000": "10000",
+    "closingOf_3000": "-14000",
+    "chartOf_1": "0x6d5bb82f9c9858164fb30ebbd9cfd24fab67b67824bf4a31e8f611d2132fdf5e"
+  },
+  "transactions": [
+    {
+      "label": "deploy ATBRegistryLogic",
+      "hash": "0xcae70007f6f9a600864c3482d09b051146ce084c666847acad436d443ab831e4",
+      "block": 12283059,
+      "gasUsed": 14110218,
+      "status": "success"
+    },
+    {
+      "label": "deploy ATBJournalPosting",
+      "hash": "0xa99b39f42a6fa94dba6eeac6cd763d8736b8b3a686ce446fa533eb833e41c5f2",
+      "block": 12283060,
+      "gasUsed": 11269706,
+      "status": "success"
+    },
+    {
+      "label": "deploy ATBJournalSealing",
+      "hash": "0xf4eecad298837441069d12d13c1b7df416975a741bacdeb64cad3a4779d54c20",
+      "block": 12283061,
+      "gasUsed": 7230410,
+      "status": "success"
+    },
+    {
+      "label": "deploy ATBRegistry",
+      "hash": "0x1474db313b26d52d327a4610f9ddbde38446d205cb8ff99f586ad449fbd5009d",
+      "block": 12283062,
+      "gasUsed": 9985849,
+      "status": "success"
+    },
+    {
+      "label": "deploy ATBJournal",
+      "hash": "0x895e3b7d22587c2a9261684130a05f84276961eef530673144e34be64f54c7bc",
+      "block": 12283063,
+      "gasUsed": 9445879,
+      "status": "success"
+    },
+    {
+      "label": "registerUnit (ERC-8454 Unit Registry)",
+      "hash": "0x430084f0c4a232848cfece3d091cdacf423ba03188987144771a17a10ae116bc",
+      "block": 12283064,
+      "gasUsed": 698967,
+      "status": "success"
+    },
+    {
+      "label": "openStream",
+      "hash": "0xa795a200709fc5587446d6161d2af876ce5e3dca80a594c1fb1fba1f229bf222",
+      "block": 12283081,
+      "gasUsed": 1716468,
+      "status": "success"
+    },
+    {
+      "label": "registerChart",
+      "hash": "0x42801d438080c2c1ec62e7e05bcdb5cbc4ebb23067d0f25fea99d1c8c964748d",
+      "block": 12283082,
+      "gasUsed": 13839688,
+      "status": "success"
+    },
+    {
+      "label": "initStream",
+      "hash": "0x3076b3a3d0e98d3145044a2c53155041e484a5c1608a986eda3ee7d0afca757a",
+      "block": 12283083,
+      "gasUsed": 169565,
+      "status": "success"
+    },
+    {
+      "label": "post c1-p1",
+      "hash": "0x3ac38e3da3a116c2c35cd54802a90a3355596176259508c94af74444c4dc573e",
+      "block": 12283084,
+      "gasUsed": 1643651,
+      "status": "success"
+    },
+    {
+      "label": "post c1-p2",
+      "hash": "0x40801cdaf27415ef8244c3ca698dfd3c1bf044de671073ff998473350a493bac",
+      "block": 12283085,
+      "gasUsed": 769827,
+      "status": "success"
+    },
+    {
+      "label": "post c1-p3",
+      "hash": "0x9a81bb5699f6e00e368724cd46f8e1145dad4f139c5062b69516600b0373954e",
+      "block": 12283086,
+      "gasUsed": 507291,
+      "status": "success"
+    },
+    {
+      "label": "post c1-p4",
+      "hash": "0x76ce6a67e3b2fb838b14164ab7970ee299f5ae4fdcc0afc0e8359c84c3ccbcd6",
+      "block": 12283087,
+      "gasUsed": 802015,
+      "status": "success"
+    },
+    {
+      "label": "post c1-p5",
+      "hash": "0x9553fcf20de78048f055fc5abec7469a2b3f8c73e04766f8b777abe33c0e5fa5",
+      "block": 12283088,
+      "gasUsed": 574011,
+      "status": "success"
+    },
+    {
+      "label": "post c1-p6",
+      "hash": "0x6c46e4dc6e8063254c23bd1632dc5fad3bc933e13771607dba2fbaec8131a8a3",
+      "block": 12283089,
+      "gasUsed": 464475,
+      "status": "success"
+    },
+    {
+      "label": "closePeriod 1",
+      "hash": "0x8c3df4aae831d1777d2ad252827571a01479cc58744c09d76e87dcb54b548bbf",
+      "block": 12283090,
+      "gasUsed": 4109741,
+      "status": "success"
+    },
+    {
+      "label": "fund reviewer",
+      "hash": "0xdd4bc113c01d78dd80b7c7ae003be5e017d29a2d80695ead181ebd187cbaa794",
+      "block": 12283091,
+      "gasUsed": 204600,
+      "status": "success"
+    },
+    {
+      "label": "review (reviewer key)",
+      "hash": "0xc102148cbd8f9710799c7329862a8ae64541cd069310e7720744a48e89a8ff5a",
+      "block": 12283095,
+      "gasUsed": 1021641,
+      "status": "success"
+    },
+    {
+      "label": "assertStatement (ERC-8454 Assertion Registry, kind 4)",
+      "hash": "0x904ac8ef213a519615bde2a948353b770e9e213c14af013e2c00609291713bd1",
+      "block": 12283095,
+      "gasUsed": 1249793,
+      "status": "success"
+    }
+  ],
+  "blocks": {
+    "first": 12283059,
+    "last": 12283095
+  },
+  "notes": [
+    "Code deposit on Sepolia costs about 1,550 gas per byte at the time of the run, so the logic sits in three linked libraries and every deployment stays below 2^24 gas.",
+    "Transactions were signed offline with tools/sepolia/build-txs.js and broadcast through a public JSON-RPC endpoint; gas limits come from live eth_estimateGas plus 15 percent, or six times the local figure for steps that depend on earlier state.",
+    "Deployer and reviewer keys were generated for this run only."
+  ],
+  "sourcify": {
+    "status": "exact_match (creation and runtime) for all five contracts",
+    "checkedAt": "2026-12-06",
+    "links": {
+      "ATBRegistryLogic": "https://repo.sourcify.dev/11155111/0xFdf6B1084e5CA784df3119B1B47f3e0E5Bbf62ec",
+      "ATBJournalPosting": "https://repo.sourcify.dev/11155111/0x6Bd0189EF0a5DAdb9ee27e1f89d38C104aAc79b1",
+      "ATBJournalSealing": "https://repo.sourcify.dev/11155111/0x093C4bf299A3C1E41A4Ee78C550162dF8058b3dc",
+      "ATBRegistry": "https://repo.sourcify.dev/11155111/0xB22f272eB616735b0E3399962c97F4060a52Af5C",
+      "ATBJournal": "https://repo.sourcify.dev/11155111/0xe601B0263817cFBa4E0011535Ec5C115de9a408F"
+    }
+  }
+}

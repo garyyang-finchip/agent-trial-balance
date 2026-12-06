@@ -3,7 +3,7 @@ eip: 9999
 title: Agent Trial Balance
 description: Periodic trial balances, ledgers and reproducible financial statements for AI economic units with a declared boundary and policy
 author: Gary Yang (@garyyang-finchip)
-discussions-to: https://ethereum-magicians.org/t/draft-erc-agent-trial-balance/0
+discussions-to: https://ethereum-magicians.org/t/draft-erc-agent-trial-balance-atb-trial-balances-ledgers-and-reproducible-financial-statements-for-ai-economic-units/30650
 status: Draft
 type: Standards Track
 category: ERC
@@ -489,6 +489,7 @@ Registry rules exercised by the tests: a Self stream from a non-controller rever
 The reference implementation is in the assets of this ERC:
 
 - [`ATBRegistry.sol`](../assets/erc-atb/contracts/ATBRegistry.sol), [`ATBJournal.sol`](../assets/erc-atb/contracts/ATBJournal.sol), [`ATBTypes.sol`](../assets/erc-atb/contracts/ATBTypes.sol), [`ATBErrors.sol`](../assets/erc-atb/contracts/ATBErrors.sol), the interfaces under [`interfaces/`](../assets/erc-atb/contracts/interfaces/IATBRegistry.sol) (including the vendored `IAUFUnitRegistry`) and [`libraries/ATBMerkle.sol`](../assets/erc-atb/contracts/libraries/ATBMerkle.sol).
+- The state-changing logic of both contracts lives in linked external libraries: [`ATBRegistryLogic.sol`](../assets/erc-atb/contracts/libraries/ATBRegistryLogic.sol), [`ATBJournalPosting.sol`](../assets/erc-atb/contracts/libraries/ATBJournalPosting.sol) and [`ATBJournalSealing.sol`](../assets/erc-atb/contracts/libraries/ATBJournalSealing.sol), with the journal storage in [`ATBJournalState.sol`](../assets/erc-atb/contracts/libraries/ATBJournalState.sol). The split keeps every deployment within a per-transaction gas limit of 2^24 on networks that price code deposit at several times the historical rate; it changes neither the interfaces, nor their identifiers, nor any commitment.
 - JSON Schemas under [`schemas/`](../assets/erc-atb/schemas/period-close.schema.json): chart, accounting policy, journal, period close, review, reporting authorization and consolidation basis.
 - Profiles under [`profiles/`](../assets/erc-atb/profiles/base-chart-v1.json): the Base Chart v1 and the base policy.
 - Vectors under [`vectors/`](../assets/erc-atb/vectors/ids.json): the eleven acceptance-case journals, their expected closes, identifiers and Merkle vectors.
@@ -505,6 +506,8 @@ The contracts compile with Solidity 0.8.20 or later. A reference reader that rep
 **Observer streams and competing views.** Anyone can open an Observer stream about any Unit, including a hostile or careless one. The registry labels the basis; interfaces that drop the label let an observer's reconstruction pass for the Unit's report.
 
 **Revisions and affected closes.** Only the issuer can revise, so revisions cannot be used by third parties to disturb a stream, but an issuer can revise repeatedly. Every version stays readable and `isAffected` exposes the consequences for later periods; readers should display the version chain rather than the latest version alone.
+
+**Errors raised in linked libraries.** The registry and the journal delegate their state-changing logic to linked libraries. Custom errors raised there revert with the library's selectors, which are not part of the contracts' own ABIs; clients that decode reverts combine the ABIs of the contract and its libraries.
 
 **Gas and growth.** Sealing iterates over the chart and over the holdings of the stream. The chart is bounded at registration; the holding list grows with every new (account, series) pair and is never pruned, so a stream that touches many series moves its sealing cost upward over time. Issuers of such streams can rotate to a new stream at a policy boundary.
 

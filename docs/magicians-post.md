@@ -1,6 +1,6 @@
 # Magicians post
 
-To be posted as a new topic in the ERCs category; the resulting URL becomes `discussions-to` (regenerate the filing package with `--discussions-to`).
+Posted on 2026-12-06 as topic 30650: https://ethereum-magicians.org/t/draft-erc-agent-trial-balance-atb-trial-balances-ledgers-and-reproducible-financial-statements-for-ai-economic-units/30650 (now the ERC's `discussions-to`). Filed as ethereum/ERCs PR #2323.
 
 Title: `Draft ERC: Agent Trial Balance (ATB) - trial balances, ledgers and reproducible financial statements for AI economic units`
 
@@ -12,7 +12,7 @@ This is a draft ERC for the **Agent Trial Balance (ATB)**: how an AIFi Unit of E
 
 Repository (ERC text, reference implementation, schemas, profiles, vectors, worked cases): https://github.com/garyyang-finchip/agent-trial-balance
 
-PR to be added after filing.
+PR: https://github.com/ethereum/ERCs/pull/2323
 
 ## Why
 
@@ -54,3 +54,9 @@ A thin registry (Tier A) that enforces issuance authorization, one normal succes
 4. Reporting authorization is verified on chain only for controllers and their grants. Is a Unit Definition `authorities` entry worth a registry-level check (by boundary hash and a Merkle proof into the definition), or is the declared label enough?
 
 Feedback welcome.
+
+---
+
+## Sepolia evidence (edit to the first post)
+
+**Sepolia evidence (2026-12-06).** 19 transactions in blocks 12283059 to 12283095, every receipt successful. All five contracts are Sourcify exact matches: `ATBRegistry` `0xB22f272eB616735b0E3399962c97F4060a52Af5C`, `ATBJournal` `0xe601B0263817cFBa4E0011535Ec5C115de9a408F`, and the linked libraries `ATBRegistryLogic` `0xFdf6B1084e5CA784df3119B1B47f3e0E5Bbf62ec`, `ATBJournalPosting` `0x6Bd0189EF0a5DAdb9ee27e1f89d38C104aAc79b1`, `ATBJournalSealing` `0x093C4bf299A3C1E41A4Ee78C550162dF8058b3dc`. A Self stream for Unit 32 on the live ERC-8454 Unit Registry carries the six postings of acceptance case 1. The registry sealed period 1 through the journal and recorded a close whose journal, trial balance and quantity roots are identical to the published vector (close hash `0xdcf633f4…7f20`; net result -20.00, operating cash flow +50.00, non-cash support 90.00, net assets 120.00). A second key recorded a recomputation review, and the close was published as an ERC-8454 extension assertion (kind 4, content hash = close hash). Code deposit on Sepolia costs about 1,550 gas per byte at present, so the contracts delegate their logic to linked libraries to keep each deployment under the 2^24 per-transaction limit; interfaces and commitments are unchanged. Record: `deployments/sepolia.json` and `docs/sepolia-evidence.md` in the repository.

@@ -1,0 +1,38 @@
+{
+  "atb": "1.0",
+  "kind": "review",
+  "closeHash": "0xdcf633f4b60c96e959e3cc0cb23c07a513ba81d125dc8ceeb7de270273117f20",
+  "closeVersion": 1,
+  "reviewer": "eip155:11155111:0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+  "reviewKind": "recomputation",
+  "conclusion": "consistent",
+  "scope": {
+    "claims": [
+      "amount",
+      "classification"
+    ],
+    "periods": [
+      1
+    ],
+    "sources": [
+      "the published journal of stream 1"
+    ],
+    "notCovered": [
+      "the sponsor letter was not obtained from the sponsor"
+    ]
+  },
+  "procedures": [
+    "Replayed the six postings of the journal under the Base Chart v1 and the base policy; the journal, trial balance and quantity roots, the totals and the document hash equal the close."
+  ],
+  "findings": [
+    {
+      "claim": "amount",
+      "result": "consistent"
+    },
+    {
+      "claim": "classification",
+      "result": "consistent",
+      "note": "the sponsor settlement is classified as a non-repayable contribution on the issuer's copy of the sponsor letter"
+    }
+  ]
+}

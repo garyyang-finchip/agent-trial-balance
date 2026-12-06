@@ -54,15 +54,17 @@ async function main() {
   record.unitRegistry = aufAddr;
 
   // 2. ATB contracts
-  const Registry = await ethers.getContractFactory('ATBRegistry');
+  const lib = async (name) => { const c = await (await ethers.getContractFactory(name)).deploy(); await c.waitForDeployment(); return c.getAddress(); };
+  record.libraries = { ATBRegistryLogic: await lib('ATBRegistryLogic'), ATBJournalPosting: await lib('ATBJournalPosting'), ATBJournalSealing: await lib('ATBJournalSealing') };
+  const Registry = await ethers.getContractFactory('ATBRegistry', { libraries: { ATBRegistryLogic: record.libraries.ATBRegistryLogic } });
   const registry = await Registry.deploy();
   await registry.waitForDeployment();
-  const Journal = await ethers.getContractFactory('ATBJournal');
+  const Journal = await ethers.getContractFactory('ATBJournal', { libraries: { ATBJournalPosting: record.libraries.ATBJournalPosting, ATBJournalSealing: record.libraries.ATBJournalSealing } });
   const journal = await Journal.deploy(await registry.getAddress());
   await journal.waitForDeployment();
   record.registry = await registry.getAddress();
   record.journal = await journal.getAddress();
-  log(`ATBRegistry ${record.registry}\nATBJournal ${record.journal}`);
+  log(`libraries ${JSON.stringify(record.libraries)}\nATBRegistry ${record.registry}\nATBJournal ${record.journal}`);
 
   // 3. the FOGA Unit: a minimal ERC-8454 Unit Definition with the deployer as reporting authority
   const definition = {

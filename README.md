@@ -3,7 +3,7 @@
 Reference repository of the draft ERC **Agent Trial Balance**: how an AIFi Unit of ERC-8454 records economic events, reconciles native quantities, and publishes a trial balance and financial statements that readers can reproduce under a declared accounting policy.
 
 - ERC text: [`ERCS/erc-atb.md`](ERCS/erc-atb.md) (filed with a placeholder number until one is assigned)
-- Reference contracts: [`assets/erc-atb/contracts/`](assets/erc-atb/contracts) — `ATBRegistry` (Tier A) and `ATBJournal` (Tier B)
+- Reference contracts: [`assets/erc-atb/contracts/`](assets/erc-atb/contracts) — `ATBRegistry` (Tier A) and `ATBJournal` (Tier B), with their logic in the linked libraries `ATBRegistryLogic`, `ATBJournalPosting` and `ATBJournalSealing`
 - Schemas, profiles (Base Chart v1, base policy), vectors (eleven acceptance-case journals with expected closes) and examples: [`assets/erc-atb/`](assets/erc-atb)
 - Reference reader (replays a journal into closes): [`tools/lib/atb.js`](tools/lib/atb.js), CLI [`tools/resolve.js`](tools/resolve.js)
 - Design notes, acceptance cases, Magicians post and filing steps: [`docs/`](docs)
@@ -25,7 +25,7 @@ Requires ERC-165 and ERC-8454 only. No contract-clock interface is used.
 
 ```
 ERCS/erc-atb.md                       ERC text (source; the filing script sets the number and asset links)
-assets/erc-atb/contracts/             ATBRegistry.sol, ATBJournal.sol, ATBTypes.sol, ATBErrors.sol, interfaces/, libraries/
+assets/erc-atb/contracts/             ATBRegistry.sol, ATBJournal.sol, ATBTypes.sol, ATBErrors.sol, interfaces/, libraries/ (logic libraries, journal state, Merkle)
 assets/erc-atb/schemas/               chart, accounting-policy, journal, period-close, review, authorization, consolidation-basis
 assets/erc-atb/profiles/              base-chart-v1.json, base-policy-usd-accrual.json
 assets/erc-atb/vectors/cases/         the acceptance-case journals (input)
@@ -34,6 +34,7 @@ assets/erc-atb/examples/              a reporting-authorization record and a rec
 tools/                                reference reader, vector builder, validator, eipw lint
 test/                                 Hardhat tests (registry rules, journal rules, Tier A == Tier B replay of every case)
 scripts/                              make-filing-package.py, sepolia-evidence.js
+tools/sepolia/                        offline signer for the Sepolia evidence run (build-txs.js)
 docs/                                 design notes, acceptance cases, Magicians post, filing steps, Sepolia evidence
 ```
 
@@ -51,6 +52,8 @@ npm run check            # all of the above
 ```
 
 `forge build` also compiles the contracts (see `foundry.toml`); the test suite is written for Hardhat so that a fresh clone builds offline.
+
+The registry and the journal delegate their state-changing logic to three linked libraries, so that each deployment stays within a per-transaction gas limit of 2^24 on networks that price code deposit high (Sepolia charges about 1,550 gas per deployed byte). Deploy `ATBRegistryLogic`, `ATBJournalPosting` and `ATBJournalSealing` first and link them into `ATBRegistry` and `ATBJournal`; `test/helpers.js` (`deployATB`) shows the sequence. Reverts raised inside a library decode against that library's ABI.
 
 ## Acceptance cases
 

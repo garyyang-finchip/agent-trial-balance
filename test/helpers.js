@@ -1,7 +1,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { ethers } = require('hardhat');
+const hre = require('hardhat');
+const { ethers } = hre;
 const atb = require('../tools/lib/atb');
 
 const ASSETS = path.join(__dirname, '..', 'assets', 'erc-atb');
@@ -26,11 +27,39 @@ async function deployAll() {
   const [deployer, issuer, other, reviewer, delegate] = await ethers.getSigners();
   const AUF = await ethers.getContractFactory('AUFUnitRegistry');
   const auf = await AUF.deploy();
-  const Registry = await ethers.getContractFactory('ATBRegistry');
-  const registry = await Registry.deploy();
-  const Journal = await ethers.getContractFactory('ATBJournal');
-  const journalC = await Journal.deploy(await registry.getAddress());
+  const { registry, journal: journalC } = await deployATB();
   return { deployer, issuer, other, reviewer, delegate, auf, registry, journal: journalC };
+}
+
+/** Deploys the three libraries and the linked ATBRegistry and ATBJournal. */
+async function deployATB() {
+  const lib = async (name) => (await (await ethers.getContractFactory(name)).deploy()).getAddress();
+  const registryLogic = await lib('ATBRegistryLogic');
+  const posting = await lib('ATBJournalPosting');
+  const sealing = await lib('ATBJournalSealing');
+  const Registry = await ethers.getContractFactory('ATBRegistry', { libraries: { ATBRegistryLogic: registryLogic } });
+  const registry = await Registry.deploy();
+  const Journal = await ethers.getContractFactory('ATBJournal', { libraries: { ATBJournalPosting: posting, ATBJournalSealing: sealing } });
+  const journal = await Journal.deploy(await registry.getAddress());
+  // Errors raised inside the linked libraries are not part of the contracts' own ABIs; attach them so that
+  // reverts decode against the contract objects.
+  const withLibraryErrors = async (contract, libNames) => {
+    const abi = [...contract.interface.fragments.map((f) => JSON.parse(f.format('json')))];
+    const seen = new Set(abi.filter((f) => f.type === 'error').map((f) => ethers.ErrorFragment.from(f).format('sighash')));
+    for (const name of libNames) {
+      const art = await hre.artifacts.readArtifact(name);
+      for (const f of art.abi.filter((x) => x.type === 'error')) {
+        const sig = ethers.ErrorFragment.from(f).format('sighash');
+        if (!seen.has(sig)) { seen.add(sig); abi.push(f); }
+      }
+    }
+    return new ethers.Contract(await contract.getAddress(), abi, contract.runner);
+  };
+  return {
+    registry: await withLibraryErrors(registry, ['ATBRegistryLogic']),
+    journal: await withLibraryErrors(journal, ['ATBJournalPosting', 'ATBJournalSealing', 'ATBRegistryLogic']),
+    libraries: { registryLogic, posting, sealing },
+  };
 }
 
 /** Registers units 1..unitId on the AUF registry; the last one carries `boundaryHash` under `controller`. */
@@ -181,4 +210,4 @@ async function replayCase(name, env) {
   return { j, v, streamId, chartId, closes };
 }
 
-module.exports = { ZERO, CHART, POLICY, IDS, LOADED_CHART, vector, journal, chartAccounts, deployAll, registerUnits, bytes32Of, streamInput, postingArg, closeInput, padStreams, replayCase, atb };
+module.exports = { ZERO, CHART, POLICY, IDS, LOADED_CHART, vector, journal, chartAccounts, deployAll, deployATB, registerUnits, bytes32Of, streamInput, postingArg, closeInput, padStreams, replayCase, atb };
