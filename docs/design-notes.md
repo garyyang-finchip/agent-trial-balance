@@ -1,0 +1,64 @@
+# Design notes
+
+These notes record the decisions behind the first package of the Agent Trial Balance (ATB) and the reasons for them. The normative text is `ERCS/erc-atb.md`; where the two differ, the ERC text governs.
+
+## Position
+
+ERC-8454 defines what an AIFi Unit is (boundary, rights, roles) and what it is worth (observations, valuation receipts). ERC-8458 publishes gross receipts of one agent wallet in one token. ERC-7776 lets a share-issuing protocol publish corporate figures. None of them says which facts a unit recognizes, in which period and account, how its position and result are rebuilt from entries, or who carries its running costs. ATB is that layer: books, a close that commits to them, succession, authorization and reviews.
+
+One sentence: *ATB defines how an AIFi Unit records economic events, reconciles native quantities, and publishes a trial balance and financial statements that readers can reproduce under a declared accounting policy.* The operative qualifier is "under a declared accounting policy": the same facts admit several lawful measurement bases, and the same boundary, policy, inputs and revisions must give the same result.
+
+## Three rules
+
+1. A report has a definite subject, a boundary of rights and obligations, and a period.
+2. The native quantity of every homogeneous asset or right rolls from opening to closing.
+3. Every recognized economic event has a balanced financial effect under the declared measurement basis, traceable to its basis.
+
+The earlier formulation "all denominations sum to zero" was dropped. One ETH exchanged for a license is fully described in quantities and not at all in result terms until the ETH's own cost and the license's measurement are known; two units with the same transaction hash report different gains because their cost lots differ (acceptance case 4 and 4b). Quantities and amounts are therefore two checks, carried by the same posting.
+
+## Decisions
+
+| # | Decision | Where in the ERC |
+|---|---|---|
+| D1 | The subject is an ERC-8454 Unit at a pinned version; the registry verifies the Unit Registry (ERC-165 id `0x7128ef29`) and `versionOf` at opening and at every close. Boundary changes are carried by kind-4 postings. | Section 3 |
+| D2 | Signed amount legs (debit positive) balancing per posting; quantity legs with explicit crossings rolling per holding; two independent checks. | Sections 5.1 to 5.3 |
+| D3 | The raw layer may be quantity-only; a complete financial close needs recognition and measurement under the policy. Historic cost, amortization, impairment and disposal results derive from the pinned policy; the measurement record of each posting names its basis (cost lot, trade, invoice, contract, ERC-8454 receipt, policy rule) or declares a gap. | Sections 4.3, 4.4, 5.3 |
+| D4 | The Base Chart v1 is normative-optional; the minimum semantics (asset, liability, net-assets, income, expense, cash-flow activity) are mandatory for every complete report. ERC-8454 roles are stackable tags on accounts. | Section 6.1 |
+| D5 | Three primary statements plus the reconciliation of net assets and notes. Rights, restrictions and commitments are a conditional mandatory disclosure (owned free, owned restricted, held for others, future delivery), not an empty fourth statement. | Section 5.4 |
+| D6 | Periods are UTC `[start, end)`, contiguous, closed after they elapse. Occurrence time, accounting period, evidence position and publication time are separate. No contract-clock interface; ERC-6372 is not required and not called. | Section 4.5 |
+| D7 | Two succession relations: `prevCloseHash` (carry forward) and `revises` (restate). Originals stay readable; later periods become affected and are re-issued with an opening bridge; a correction reference is used once; estimate changes go to the current period as kind 2. | Section 5.5 |
+| D8 | Review is an ATB close-level object (kind, conclusion, scope, report); publication to ERC-8454 uses `kind = 4` with `contentHash = closeHash` and profile `x:<owner>:atb:period-close@1`. A dissent is kept as the reviewer's statement and changes nothing else. | Sections 7, 10 |
+| D9 | Self means authorized by the Unit: verified on chain for the Definition Controller and for controller grants, declared for a Unit Definition authority or an external document; a nonzero authorization record is required in all four cases; a frozen Unit reports under the declared kinds; observers are labelled. | Section 4.2 |
+| D10 | Tier A (registry) is required and enforces issuance authorization, one normal successor per period and ordered revisions. Tier B (journal) is optional and checks every posting; both share one data model, one algorithm and one set of vectors, and the on-chain replay of every case equals the off-chain reader. | Sections 2, 6, 9 |
+| D11 | Consolidation declares its basis (control, project portfolio, aggregation), members with their closes, inclusion periods and method; member postings carry a member dimension; eliminations are explicit postings; unmatched intra-group amounts are reported, never eliminated. `containedAt` discovers structure, not control. | Section 8 |
+| D12 | At most four informative indicators (free liquid funds; operating net cash and runway; external support; expense coverage), each withheld when its denominator is zero or a gap affects the period. No self-sufficiency threshold. | Section 12 |
+| D13 | Requires ERC-165 and ERC-8454 only. No signed-close protocol in v1. Other proposals are evidence or mapping sources. | preamble, Rationale |
+| D14 | Title "Agent Trial Balance"; the normative subject is the Unit; the traditional statement names appear at first mention; "trial balance" is the account table, "period close" the whole commitment. | Sections 1, 5 |
+
+## Three mappings that were changed on purpose
+
+- **Roles do not decide profit.** A borrowed 100 is cash and a liability, result 0. A router that receives 100 and forwards 98 has 2 of fee income and 98 of pass-through (custody accounts, never result). Source, sink, conductor, pledge and container are tags; the chart's class decides where an amount lands.
+- **Capacity is a dimension, not a replacement for investing.** Paying this month's API bill is operating; buying a multi-year right is investing; consuming prepaid units is an expense without cash flow. The capacity flag lets a reader add up "what was spent to obtain inference capacity" across all three.
+- **Four numbers, counted once.** The same 100 can be owned-but-restricted in the notes and an asset in the position. Restriction is a flag on the account, not a second asset.
+
+## Hashing and orders (part of the commitments)
+
+- `accountId = keccak256(UTF-8(code))`; `seriesId`, `denominationId` likewise; `policyId`, `measurementHash`, `evidenceHash`, `dimensionsHash`, `documentHash` are canonical (JCS) hashes.
+- `chartId = keccak256(abi.encode(ChartAccount[]))` with accounts sorted by `accountId`.
+- `postingHash = keccak256(abi.encode(uint256 streamId, Posting))`.
+- ATB Merkle: pairs `keccak256(min || max)`, odd node promoted, empty list zero, single leaf is the root.
+- Trial balance rows in chart order for every account; quantity rows for every holding known at the close, sorted by `(accountId, seriesId)`.
+- `closeHash = keccak256(abi.encode(headHash, bodyHash))` (Section 5.5 of the ERC).
+
+A difference in any of these breaks interoperability; all of them are exercised by `vectors/` and by the on-chain replay test.
+
+## Relation to the ERC-8454 integration
+
+- Publication: `kind = 4` Extension, empty payload, `contentHash = closeHash`, profile `x:<owner>:atb:period-close@1`. The ATB registry's record is authoritative; the assertion points at it.
+- An ERC-8454 observation of the period (asset stocks and crossings) may be published alongside so that AUF readers that do not understand ATB still see reconciled stocks and flows.
+- A valuation receipt that uses ATB data takes the position snapshot through its inputs; it must not reference a close hash that would in turn contain the valuation.
+- Series identifiers for ERC-8506 entitlements carry chain, home ledger and series id; a unit string alone (such as a GPU-second) does not identify an economic right.
+
+## What is deliberately left out of v1
+
+Prices and exchange rates (policy and ERC-8454 receipts), taxes, audit standards, cross-chain consolidation, event-to-posting mappings for ERC-8414, ERC-8338 and ERC-8506 (candidate mapping profiles), signed closes, and any numeric threshold of self-sufficiency.

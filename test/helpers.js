@@ -1,0 +1,184 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { ethers } = require('hardhat');
+const atb = require('../tools/lib/atb');
+
+const ASSETS = path.join(__dirname, '..', 'assets', 'erc-atb');
+const ZERO = atb.ZERO;
+
+const CHART = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));
+const POLICY = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json'), 'utf8'));
+const IDS = JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'ids.json'), 'utf8'));
+const LOADED_CHART = atb.loadChart(CHART);
+
+function vector(name) {
+  return JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', `${name}.expected.json`), 'utf8'));
+}
+
+function journal(name) {
+  return JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'cases', `${name}.journal.json`), 'utf8'));
+}
+
+const chartAccounts = () => LOADED_CHART.accounts.map((a) => [a.accountId, a.nature, a.class, a.flags]);
+
+async function deployAll() {
+  const [deployer, issuer, other, reviewer, delegate] = await ethers.getSigners();
+  const AUF = await ethers.getContractFactory('AUFUnitRegistry');
+  const auf = await AUF.deploy();
+  const Registry = await ethers.getContractFactory('ATBRegistry');
+  const registry = await Registry.deploy();
+  const Journal = await ethers.getContractFactory('ATBJournal');
+  const journalC = await Journal.deploy(await registry.getAddress());
+  return { deployer, issuer, other, reviewer, delegate, auf, registry, journal: journalC };
+}
+
+/** Registers units 1..unitId on the AUF registry; the last one carries `boundaryHash` under `controller`. */
+async function registerUnits(auf, signer, unitId, boundaryHash, controller) {
+  for (let i = 1; i <= unitId; i++) {
+    const hash = i === unitId ? boundaryHash : atb.utf8Hash(`unit:padding-${i}`);
+    const ctrl = i === unitId ? controller : signer.address;
+    await auf.connect(signer).registerUnit(ctrl, hash, `ipfs://unit-${i}`, []);
+  }
+}
+
+const bytes32Of = (v) => (/^0x[0-9a-fA-F]{64}$/.test(String(v)) ? v : atb.utf8Hash(String(v)));
+
+function streamInput(j, { auf, journal, authorizationKind, basis, measurement }) {
+  const st = j.stream;
+  return {
+    unit: { unitRegistry: auf, unitId: st.unit.unitId, unitVersion: st.unit.version, boundaryHash: bytes32Of(st.unit.boundaryHash) },
+    basis: basis ?? atb.BASIS[st.basis],
+    measurement: measurement ?? atb.MEASUREMENT[st.measurement],
+    authorizationKind: authorizationKind ?? (st.authorization ? atb.AUTHORIZATION[st.authorization.kind] : 0),
+    policyId: atb.policyId(POLICY),
+    unitOfAccount: st.unitOfAccount ? atb.denominationId(st.unitOfAccount) : ZERO,
+    openedFrom: atb.toUnix(st.openedFrom),
+    authorizationHash: st.authorization ? atb.utf8Hash(st.authorization.document) : ZERO,
+    authorizationURI: st.authorization ? 'ipfs://authorization' : '',
+    descriptorURI: `ipfs://stream/${j.case}`,
+    journal: journal || ethers.ZeroAddress,
+  };
+}
+
+function postingArg(vp) {
+  const s = vp.struct;
+  return {
+    postingRef: s.postingRef,
+    periodIndex: s.periodIndex,
+    occurredAt: s.occurredAt,
+    kind: s.kind,
+    cashActivity: s.cashActivity,
+    support: s.support,
+    correctionRef: s.correctionRef,
+    measurementHash: s.measurementHash,
+    evidenceHash: s.evidenceHash,
+    dimensionsHash: s.dimensionsHash,
+    memoHash: s.memoHash,
+    amounts: s.amounts.map((l) => ({ accountId: l.accountId, amount: BigInt(l.amount) })),
+    quantities: s.quantities.map((l) => ({ accountId: l.accountId, seriesId: l.seriesId, quantity: BigInt(l.quantity), crossing: l.crossing })),
+  };
+}
+
+function closeInput(vc, streamId, unit, overrides = {}) {
+  return {
+    streamId,
+    periodIndex: vc.periodIndex,
+    periodStart: vc.periodStart,
+    periodEnd: vc.periodEnd,
+    prevCloseHash: vc.prevCloseHash,
+    revises: vc.revises,
+    unitVersion: unit.version,
+    boundaryHash: bytes32Of(unit.boundaryHash),
+    policyId: atb.policyId(POLICY),
+    journalRoot: vc.journalRoot,
+    postingCount: vc.postingCount,
+    trialBalanceRoot: vc.trialBalanceRoot,
+    quantityRoot: vc.quantityRoot,
+    debitTotal: BigInt(vc.debitTotal),
+    creditTotal: BigInt(vc.creditTotal),
+    activity: vc.activity,
+    documentHash: vc.documentHash,
+    closeURI: `ipfs://close/${vc.periodIndex}/${vc.version}`,
+    ...overrides,
+  };
+}
+
+/**
+ * Opens padding observer streams so that the next stream gets `targetId`. Padding streams bind unit 1.
+ */
+async function padStreams(registry, auf, signer, targetId, paddingUnitBoundary) {
+  const count = Number(await registry.streamCount());
+  for (let i = count + 1; i < targetId; i++) {
+    await registry.connect(signer).openStream({
+      unit: { unitRegistry: await auf.getAddress(), unitId: 1, unitVersion: 1, boundaryHash: paddingUnitBoundary },
+      basis: atb.BASIS.observer,
+      measurement: atb.MEASUREMENT['quantity-only'],
+      authorizationKind: 0,
+      policyId: atb.policyId(POLICY),
+      unitOfAccount: ZERO,
+      openedFrom: 0,
+      authorizationHash: ZERO,
+      authorizationURI: '',
+      descriptorURI: 'ipfs://padding',
+      journal: ethers.ZeroAddress,
+    });
+  }
+}
+
+/**
+ * Replays a case end to end on a fresh deployment: units, stream (with the vector's streamId), chart,
+ * postings in sequence and the closes in the order the journal lists them. Returns the recorded closes.
+ */
+async function replayCase(name, env) {
+  const j = journal(name);
+  const v = vector(name);
+  const { auf, registry, journal: journalC, issuer } = env;
+  const unitId = j.stream.unit.unitId;
+  const boundary = bytes32Of(j.stream.unit.boundaryHash);
+  const padding = atb.utf8Hash('unit:padding-1');
+  // units: 1..unitId, the padding unit 1 is reused by padding streams when unitId > 1
+  if (unitId === 1) await registerUnits(auf, issuer, 1, boundary, issuer.address);
+  else {
+    await registerUnits(auf, issuer, unitId, boundary, issuer.address);
+  }
+  const paddingBoundary = unitId === 1 ? boundary : padding;
+  await padStreams(registry, auf, issuer, Number(v.streamId), paddingBoundary);
+  const input = streamInput(j, { auf: await auf.getAddress(), journal: await journalC.getAddress() });
+  await registry.connect(issuer).openStream(input);
+  const streamId = BigInt(v.streamId);
+  if ((await registry.streamCount()) !== streamId) throw new Error(`stream id mismatch for ${name}`);
+  const chartId = await journalC.registerChart.staticCall(chartAccounts());
+  await journalC.registerChart(chartAccounts());
+  await journalC.connect(issuer).initStream(streamId, chartId);
+
+  let posted = 0;
+  const postUpTo = async (n) => {
+    for (; posted < n; posted++) {
+      const vp = v.postings[posted];
+      const tx = await journalC.connect(issuer).post(streamId, postingArg(vp));
+      const rc = await tx.wait();
+      const ev = rc.logs.map((l) => { try { return journalC.interface.parseLog(l); } catch { return null; } }).find((e) => e && e.name === 'Posted');
+      if (ev.args.postingHash !== vp.postingHash) throw new Error(`posting hash mismatch at ${vp.ref}: ${ev.args.postingHash} vs ${vp.postingHash}`);
+    }
+  };
+  const closes = [];
+  let vi = 0;
+  for (const spec of j.closes) {
+    if (spec.openRevision) {
+      await postUpTo(spec.cutoff ?? posted);
+      await journalC.connect(issuer).openRevision(streamId, spec.openRevision);
+      continue;
+    }
+    const vc = v.closes[vi++];
+    await postUpTo(vc.cutoff);
+    const ci = closeInput(vc, streamId, j.stream.unit);
+    const closeHash = await registry.connect(issuer).closePeriod.staticCall(ci);
+    await registry.connect(issuer).closePeriod(ci);
+    const seal = await journalC.sealOf(streamId, vc.periodIndex); // the seal as it stands right after this close
+    closes.push({ vc, ci, closeHash, seal });
+  }
+  return { j, v, streamId, chartId, closes };
+}
+
+module.exports = { ZERO, CHART, POLICY, IDS, LOADED_CHART, vector, journal, chartAccounts, deployAll, registerUnits, bytes32Of, streamInput, postingArg, closeInput, padStreams, replayCase, atb };

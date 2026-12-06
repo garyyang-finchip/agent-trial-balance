@@ -1,0 +1,34 @@
+{
+  "name": "agent-trial-balance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent Trial Balance (ATB): reference implementation, schemas, profiles, vectors and tools",
+  "license": "CC0-1.0",
+  "type": "commonjs",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "vectors": "node tools/vectors.js",
+    "vectors:check": "node tools/vectors.js --check",
+    "validate": "node tools/validate.js",
+    "resolve": "node tools/resolve.js",
+    "lint:erc": "node tools/lint-erc.js",
+    "test:tools": "node --test tools/test/*.test.js",
+    "check": "npm run compile && npm run vectors:check && npm run validate && npm run test:tools && npm test && npm run lint:erc"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "canonicalize": "^2.1.0",
+    "ethers": "^6.13.0"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^2.1.2",
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "chai": "^4.5.0",
+    "eipw-lint-js": "0.11.0",
+    "glob": "^10.4.5",
+    "hardhat": "^2.30.0",
+    "solc": "0.8.28"
+  }
+}

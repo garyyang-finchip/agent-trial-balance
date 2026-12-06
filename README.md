@@ -1,0 +1,79 @@
+# Agent Trial Balance (ATB)
+
+Reference repository of the draft ERC **Agent Trial Balance**: how an AIFi Unit of ERC-8454 records economic events, reconciles native quantities, and publishes a trial balance and financial statements that readers can reproduce under a declared accounting policy.
+
+- ERC text: [`ERCS/erc-atb.md`](ERCS/erc-atb.md) (filed with a placeholder number until one is assigned)
+- Reference contracts: [`assets/erc-atb/contracts/`](assets/erc-atb/contracts) — `ATBRegistry` (Tier A) and `ATBJournal` (Tier B)
+- Schemas, profiles (Base Chart v1, base policy), vectors (eleven acceptance-case journals with expected closes) and examples: [`assets/erc-atb/`](assets/erc-atb)
+- Reference reader (replays a journal into closes): [`tools/lib/atb.js`](tools/lib/atb.js), CLI [`tools/resolve.js`](tools/resolve.js)
+- Design notes, acceptance cases, Magicians post and filing steps: [`docs/`](docs)
+
+## What the framework fixes
+
+1. **Subject and boundary.** A stream reports for one ERC-8454 Unit at a pinned version. The registry checks the Unit Registry and the boundary hash at opening and at every close.
+2. **Two independent checks.** Native quantities roll forward per series (`closing = opening + in - out + mint - burn + adjust + internalNet`); amounts balance per posting and per account in the unit of account under a declared policy.
+3. **Recognition and measurement under a declared policy.** The policy (content-addressed) fixes the unit of account, the recognition basis, the chart, the cash scope and the measurement rules. ERC-8454 roles are tags on the chart, not profit rules.
+4. **A close commits to its books.** Journal root, trial balance root, quantity root, totals, activity and the canonical close document; `closeHash` is computed by the registry.
+5. **Two succession relations.** `prevCloseHash` carries forward; `revises` restates a period while the original stays readable; later periods become `affected` until re-issued with an opening bridge; a correction reference is used once.
+6. **Authorization, not control.** A Self stream rests on a reporting authorization the registry verifies when it can (controller, delegation) and labels when it cannot; observers keep their own books under their own name.
+7. **Statements and notes.** Position, result, flows (operating, investing, financing, carried in, non-cash support), reconciliation of net assets, and notes for rights/restrictions/commitments, external support, capacity, measurement gaps and coverage. A missing amount is a gap, never zero.
+8. **Reviews.** Any account records what it checked about a close and with what conclusion; a dissent is kept as the reviewer's statement.
+
+Requires ERC-165 and ERC-8454 only. No contract-clock interface is used.
+
+## Layout
+
+```
+ERCS/erc-atb.md                       ERC text (source; the filing script sets the number and asset links)
+assets/erc-atb/contracts/             ATBRegistry.sol, ATBJournal.sol, ATBTypes.sol, ATBErrors.sol, interfaces/, libraries/
+assets/erc-atb/schemas/               chart, accounting-policy, journal, period-close, review, authorization, consolidation-basis
+assets/erc-atb/profiles/              base-chart-v1.json, base-policy-usd-accrual.json
+assets/erc-atb/vectors/cases/         the acceptance-case journals (input)
+assets/erc-atb/vectors/*.expected.json  expected closes, roots and hashes per case; ids.json; merkle.json
+assets/erc-atb/examples/              a reporting-authorization record and a recomputation review
+tools/                                reference reader, vector builder, validator, eipw lint
+test/                                 Hardhat tests (registry rules, journal rules, Tier A == Tier B replay of every case)
+scripts/                              make-filing-package.py, sepolia-evidence.js
+docs/                                 design notes, acceptance cases, Magicians post, filing steps, Sepolia evidence
+```
+
+## Build and test
+
+```
+npm ci
+npm run compile          # solc 0.8.28 (solc-js from npm; no compiler download)
+npm test                 # 38 Hardhat tests, including the on-chain replay of all eleven cases
+npm run vectors:check    # rebuilds the vectors from the journals and compares
+npm run validate         # JSON Schema validation of profiles, journals and close documents
+npm run test:tools       # resolver unit tests
+npm run lint:erc         # eipw on the ERC text (placeholder number)
+npm run check            # all of the above
+```
+
+`forge build` also compiles the contracts (see `foundry.toml`); the test suite is written for Hardhat so that a fresh clone builds offline.
+
+## Acceptance cases
+
+| Case | What it proves | Key figures |
+|---|---|---|
+| 1 | an agent's provider bill settled by its sponsor | operating +50, result -20, non-cash support 90, net assets 120 |
+| 1b | the same agent on a free quota | result +70, operating +50, free-resource disclosure |
+| 2 | a package without a wallet, royalties collected by hosts | income 65, receivable 25, custodian funds 40, royalty right quantity 1 |
+| 3a/3b/3c | a swarm project ledger with one elimination | income 100, expenses 10, result 90 (member sums 130 / 40) |
+| 3d | a one-sided intra-group booking | unmatched difference 30 reported, nothing eliminated |
+| 4 | ETH swapped for a license; prepaid capacity consumed and written down | gain 500 at lot cost 1,000; 600 units carried at 40 |
+| 4b | the same swap at lot cost 1,400 | gain 100 |
+| 4c | the lot cost is unknown | quantities reconciled, measurement gap, coverage ratio withheld |
+| 5 | a January bill found in March | Jan v1 +10, Jan v2 -20, Feb v2 bridge, Mar 0, correction used once |
+
+```
+node tools/resolve.js assets/erc-atb/vectors/cases/case-5-restatement-and-replay.journal.json
+```
+
+## Status
+
+Draft. Filing to ethereum/ERCs and the Sepolia evidence run are described in `docs/filing-steps.md` and `docs/sepolia-evidence.md`.
+
+## License
+
+CC0-1.0.

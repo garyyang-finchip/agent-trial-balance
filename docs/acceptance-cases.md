@@ -1,0 +1,65 @@
+# Acceptance cases
+
+Each case is a journal under `assets/erc-atb/vectors/cases/`, replayed by the reference reader (`tools/lib/atb.js`) into the expected close in `assets/erc-atb/vectors/<case>.expected.json`, and replayed again on chain through `ATBJournal` and `ATBRegistry` by `test/vectors.test.js`, where every root, total and close hash must be identical. Amounts are USD with two decimals under the Base Chart v1 and the base policy.
+
+## Case 1: a sponsor settles the agent's model bill
+
+Opening cash 50 against contributed capital 50 (`carry-over`). Task accepted: receivable 100, task income 100. 80 received (operating). Inference 30 paid by the agent (operating). Provider bill 90 owed by the agent: inference expense 90, payable 90. The sponsor settles the bill as a non-repayable contribution: payable 90 cleared, contributed capital 90, `support = obligation-settled`.
+
+| Output | Result |
+|---|---|
+| trial balance (balances) | debit: cash 100, receivables 20, inference expense 120 = 240; credit: contributed capital 140, task income 100 = 240; movements 440 = 440 |
+| statement of result | income 100, expenses 120, net -20 |
+| statement of flows | carried in 50, operating +50, investing 0, financing 0, closing 100; non-cash support 90 |
+| statement of position | assets 120, liabilities 0, net assets 120 |
+| reconciliation of net assets | 0 + 50 (carried in) + 90 (non-cash contribution) - 20 = 120 |
+
+The two true figures, +50 of operating cash and -20 of result, come from one set of books.
+
+## Case 1b: the same agent on a free quota
+
+The provider grants a revocable free quota instead of billing. The quota is recorded as a quantity on the capacity account with `support = free-resource` and its terms, then consumed (`burn`). Nothing is booked in amounts. Result +70, operating +50 unchanged, non-cash support 0, one free-resource disclosure naming the provider and the terms. The 90 of replacement cost appears only as a scenario in the dimensions, with its pricing basis, never as an amount.
+
+## Case 2: a package without a wallet
+
+The package is an ERC-8454 Unit with a skill and a royalty right and no agent element. The license assigns royalties to the package; hosts H1 and H2 collect on its behalf; the package's reporting authority is named in its Unit Definition (authorization kind 3, declared). H1 collects 40 and remits in two transfers (25 and 15) to two custodian addresses; H2 collects 25 and has not remitted.
+
+Income 65; receivable from H2 25; funds held by a custodian for the package 40; the royalty-right series has quantity 1 although sixty and forty instances run on the two hosts. Splitting the remittance across addresses settles one receivable and creates no income.
+
+## Case 3: a swarm project ledger
+
+Member A earns 100 from an external client and buys a verification service from member B for 30 (cash). B pays an external model cost of 10. Member books: A income 100, expenses 30, result 70; B income 30, expenses 10, result 20. The project ledger (consolidation basis `project-portfolio`) carries both members' postings with a `member` dimension; the intra-group pair is marked `intraGroup` and eliminated by one kind-3 posting (B's income against A's expense).
+
+| | income | expenses | result |
+|---|---|---|---|
+| sum of member books | 130 | 40 | 90 |
+| project ledger | 100 | 10 | 90 |
+
+The result is the same either way; the scale and the margin are not. The test checks income and expenses, not only the result. In variant 3d B never booked the 30: the reader reports one unmatched intra-group difference of 30 and no elimination may be posted.
+
+## Case 4: heterogeneous exchange and measurement
+
+Opening: 200 USDC and 1 ETH held at a cost of 1,000. The ETH is swapped for a software license measured at 1,500 (policy fair value of the consideration at the trade time, from an ERC-8454 receipt): debit license 1,500, credit ETH 1,000, credit gain 500; quantities ETH -1 (out), license +1 (in); no cash flow. Then 1,000 inference units are bought for 100 (operating outflow; the capacity flag records the purchase), 400 are consumed (expense 40, `burn`), and the remaining 600 are written down by 20.
+
+| Output | Result |
+|---|---|
+| quantities | ETH 0, license 1, units 600 |
+| result | income 500, expenses 60, net 440 |
+| flows | carried in 200, operating -100, closing 100 |
+| capacity note | units: acquired 1,000, consumed 400, closing 600, carrying amount 40 |
+
+Case 4b: the same swap by a unit whose lot cost is 1,400 gives a gain of 100. Case 4c: the lot cost is unknown; the swap is recorded in quantities only with a measurement gap; the close lists the gap and the statements it affects and withholds the coverage ratio. Nothing is entered as zero.
+
+## Case 5: restatement, authorization and replay
+
+| Close | Content |
+|---|---|
+| January v1 | income 50, expense 40, result +10 |
+| February v1 | income 30, expense 25, result +5; `prevCloseHash` = January v1 |
+| January v2 | `revises` January v1; a January bill of 30 found in March is restated into January (kind 5, `correctionRef = corr:jan-inference-bill`); result -20; payable 30 |
+| February v2 | `revises` February v1; `prevCloseHash` = January v2; opening bridge: payable 0 to 30, inference expense 40 to 70; its own result still +5 |
+| March v1 | the bill is paid: cash -30, payable 0, result 0 |
+
+After January v2 is published, February v1 is `affected` (its prev is no longer the latest January) until February v2 is issued. A second booking of `corr:jan-inference-bill` as a prior-period adjustment in March is rejected by the journal (`CorrectionAlreadyUsed`) and flagged by the reader. Closing cash 85, net assets 85.
+
+The authorization rules are exercised in `test/registry.test.js`: a Definition Controller without an authorization record cannot open a Self stream; a non-controller with an external document opens a Self stream that is recorded as declared, not verified; a frozen Unit reports under a declared authorization; observers never carry an authorization. The replay identity is exercised in `test/vectors.test.js`: the same public journals produce the same five close hashes on chain and off chain.
