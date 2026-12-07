@@ -73,7 +73,7 @@
         "postingHash": "0x845e9f8f532827237aadbeca75f959dad69eda49fec87ddad49972014edc9d6f"
       }
     ],
-    "note": "posting hashes, journal root, trial balance root and quantity root equal assets/erc-atb/vectors/case-1-foga-sponsor-paid.expected.json; the close hash differs from the vector only through the Unit binding and the authorization in the close document"
+    "note": "posting hashes, journal root, trial balance root and quantity root equal assets/erc-8548/vectors/case-1-foga-sponsor-paid.expected.json; the close hash differs from the vector only through the Unit binding and the authorization in the close document"
   },
   "close": {
     "periodIndex": 1,

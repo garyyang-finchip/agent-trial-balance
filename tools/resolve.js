@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 const arg = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const file = args.find((a) => !a.startsWith('--') && (args.indexOf(a) === 0 || !args[args.indexOf(a) - 1].startsWith('--')));
 if (!file) { console.error('usage: node tools/resolve.js <journal.json> [--json]'); process.exit(2); }
-const ASSETS = path.join(__dirname, '..', 'assets', 'erc-atb');
+const ASSETS = path.join(__dirname, '..', 'assets', 'erc-8548');
 const chart = JSON.parse(fs.readFileSync(arg('--chart', path.join(ASSETS, 'profiles', 'base-chart-v1.json')), 'utf8'));
 const policy = JSON.parse(fs.readFileSync(arg('--policy', path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json')), 'utf8'));
 const journal = JSON.parse(fs.readFileSync(file, 'utf8'));

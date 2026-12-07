@@ -17,7 +17,7 @@ const { ethers } = hre;
 const atb = require('../tools/lib/atb');
 
 const ROOT = path.join(__dirname, '..');
-const ASSETS = path.join(ROOT, 'assets', 'erc-atb');
+const ASSETS = path.join(ROOT, 'assets', 'erc-8548');
 const AUF_UNIT_REGISTRY_SEPOLIA = '0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8';
 const AUF_ASSERTION_REGISTRY_SEPOLIA = '0xC4f30AfAFFC9E5a7bDEd58c411B87ABe3FBbEd00';
 const EXTENSION_PROFILE = 'x:finchtech.ai:atb:period-close@1';
@@ -50,7 +50,7 @@ async function main() {
     aufAddr = await auf.getAddress();
     log(`rehearsal: vendored AUFUnitRegistry at ${aufAddr}`);
   }
-  const auf = await ethers.getContractAt('assets/erc-atb/contracts/interfaces/IAUFUnitRegistry.sol:IAUFUnitRegistry', aufAddr);
+  const auf = await ethers.getContractAt('assets/erc-8548/contracts/interfaces/IAUFUnitRegistry.sol:IAUFUnitRegistry', aufAddr);
   record.unitRegistry = aufAddr;
 
   // 2. ATB contracts

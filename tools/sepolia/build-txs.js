@@ -19,8 +19,8 @@ const { ethers } = require('ethers');
 const atb = require('../lib/atb');
 
 const ROOT = path.join(__dirname, '..', '..');
-const ASSETS = path.join(ROOT, 'assets', 'erc-atb');
-const ART = path.join(ROOT, 'artifacts', 'assets', 'erc-atb', 'contracts');
+const ASSETS = path.join(ROOT, 'assets', 'erc-8548');
+const ART = path.join(ROOT, 'artifacts', 'assets', 'erc-8548', 'contracts');
 const AUF_UNIT_REGISTRY = '0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8';
 const AUF_ASSERTION_REGISTRY = '0xC4f30AfAFFC9E5a7bDEd58c411B87ABe3FBbEd00';
 const EXTENSION_PROFILE = 'x:finchtech.ai:atb:period-close@1';

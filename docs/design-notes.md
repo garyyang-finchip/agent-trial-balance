@@ -1,6 +1,6 @@
 # Design notes
 
-These notes record the decisions behind the first package of the Agent Trial Balance (ATB) and the reasons for them. The normative text is `ERCS/erc-atb.md`; where the two differ, the ERC text governs.
+These notes record the decisions behind the first package of the Agent Trial Balance (ATB) and the reasons for them. The normative text is `ERCS/erc-8548.md`; where the two differ, the ERC text governs.
 
 ## Position
 

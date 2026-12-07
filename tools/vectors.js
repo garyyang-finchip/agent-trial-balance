@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 // Builds the test vectors of the Agent Trial Balance from the acceptance-case journals:
-//   assets/erc-atb/vectors/<case>.expected.json   roots, hashes, trial balances and statements per close
-//   assets/erc-atb/vectors/ids.json               interface ids, chart id, policy id, account and series ids
-//   assets/erc-atb/vectors/merkle.json            ATB Merkle vectors
+//   assets/erc-8548/vectors/<case>.expected.json   roots, hashes, trial balances and statements per close
+//   assets/erc-8548/vectors/ids.json               interface ids, chart id, policy id, account and series ids
+//   assets/erc-8548/vectors/merkle.json            ATB Merkle vectors
 // and checks the `expected` figures written in each journal against the computed results.
 //
 //   node tools/vectors.js            write vectors and check
@@ -15,7 +15,7 @@ const { Interface, keccak256, toUtf8Bytes } = require('ethers');
 const atb = require('./lib/atb');
 
 const ROOT = path.join(__dirname, '..');
-const ASSETS = path.join(ROOT, 'assets', 'erc-atb');
+const ASSETS = path.join(ROOT, 'assets', 'erc-8548');
 const CASES = path.join(ASSETS, 'vectors', 'cases');
 const OUT = path.join(ASSETS, 'vectors');
 const checkOnly = process.argv.includes('--check');
@@ -173,7 +173,7 @@ function main() {
   }
 
   // ids and Merkle vectors
-  const artifacts = path.join(ROOT, 'artifacts', 'assets', 'erc-atb', 'contracts', 'interfaces');
+  const artifacts = path.join(ROOT, 'artifacts', 'assets', 'erc-8548', 'contracts', 'interfaces');
   const ids = {
     interfaces: {},
     chartId: loaded.chartId,

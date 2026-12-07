@@ -5,7 +5,7 @@ const hre = require('hardhat');
 const { ethers } = hre;
 const atb = require('../tools/lib/atb');
 
-const ASSETS = path.join(__dirname, '..', 'assets', 'erc-atb');
+const ASSETS = path.join(__dirname, '..', 'assets', 'erc-8548');
 const ZERO = atb.ZERO;
 
 const CHART = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));

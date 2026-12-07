@@ -18,7 +18,7 @@ subtask(TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD, async (args, hre, runSuper) => {
   return runSuper();
 });
 
-// The reference contracts live under assets/erc-atb/contracts (the ERC asset folder); test-only sources
+// The reference contracts live under assets/erc-8548/contracts (the ERC asset folder); test-only sources
 // (the vendored ERC-8454 Unit Registry and mocks) live under test/ and are compiled alongside.
 subtask(TASK_COMPILE_SOLIDITY_GET_SOURCE_PATHS, async (args, hre, runSuper) => {
   const paths = await runSuper(args);
@@ -45,7 +45,7 @@ module.exports = {
     },
   },
   paths: {
-    sources: "./assets/erc-atb/contracts",
+    sources: "./assets/erc-8548/contracts",
     tests: "./test",
     cache: "./cache",
     artifacts: "./artifacts",

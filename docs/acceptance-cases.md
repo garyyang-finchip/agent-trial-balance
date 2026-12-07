@@ -1,6 +1,6 @@
 # Acceptance cases
 
-Each case is a journal under `assets/erc-atb/vectors/cases/`, replayed by the reference reader (`tools/lib/atb.js`) into the expected close in `assets/erc-atb/vectors/<case>.expected.json`, and replayed again on chain through `ATBJournal` and `ATBRegistry` by `test/vectors.test.js`, where every root, total and close hash must be identical. Amounts are USD with two decimals under the Base Chart v1 and the base policy.
+Each case is a journal under `assets/erc-8548/vectors/cases/`, replayed by the reference reader (`tools/lib/atb.js`) into the expected close in `assets/erc-8548/vectors/<case>.expected.json`, and replayed again on chain through `ATBJournal` and `ATBRegistry` by `test/vectors.test.js`, where every root, total and close hash must be identical. Amounts are USD with two decimals under the Base Chart v1 and the base policy.
 
 ## Case 1: a sponsor settles the agent's model bill
 

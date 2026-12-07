@@ -1,6 +1,6 @@
 {
   "name": "agent-trial-balance",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Agent Trial Balance (ATB): reference implementation, schemas, profiles, vectors and tools",
   "license": "CC0-1.0",

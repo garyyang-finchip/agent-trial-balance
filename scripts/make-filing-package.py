@@ -2,11 +2,11 @@
 """Build the ethereum/ERCs filing package for the Agent Trial Balance.
 
 Usage:
-    python3 scripts/make-filing-package.py [--number 9999] [--discussions-to URL] [--out ercs-pr-package]
+    python3 scripts/make-filing-package.py [--number 8548] [--discussions-to URL] [--out ercs-pr-package]
 
 Produces:
     <out>/ERCS/erc-<number>.md            the ERC text with the number, discussions-to and asset links rewritten
-    <out>/assets/erc-<number>/...          contracts, schemas, profiles, vectors and examples copied from assets/erc-atb
+    <out>/assets/erc-<number>/...          contracts, schemas, profiles, vectors and examples copied from assets/erc-8548
 
 Rules applied (learned from the earlier filings of this standards family):
   * asset links inside the ERC text are written ../assets/eip-<number>/... (the ERCs site renames erc-* to eip-*)
@@ -21,8 +21,8 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCE = os.path.join(ROOT, "ERCS", "erc-atb.md")
-ASSETS = os.path.join(ROOT, "assets", "erc-atb")
+SOURCE = os.path.join(ROOT, "ERCS", "erc-8548.md")
+ASSETS = os.path.join(ROOT, "assets", "erc-8548")
 REQUIRED_SECTIONS = [
     "Abstract",
     "Motivation",
@@ -89,7 +89,7 @@ def lint(text: str, number: str):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--number", default="9999")
+    ap.add_argument("--number", default="8548")
     ap.add_argument("--discussions-to", default=None)
     ap.add_argument("--out", default=os.path.join(ROOT, "ercs-pr-package"))
     args = ap.parse_args()
@@ -99,7 +99,7 @@ def main():
     if args.discussions_to:
         text = re.sub(r"^discussions-to: .*$", f"discussions-to: {args.discussions_to}", text, count=1, flags=re.M)
         print(f"discussions-to line for the repository source: discussions-to: {args.discussions_to}")
-    text = text.replace("../assets/erc-atb/", f"../assets/eip-{args.number}/")
+    text = text.replace("../assets/eip-8548/", f"../assets/eip-{args.number}/")
 
     problems = lint(text, args.number)
     if problems:

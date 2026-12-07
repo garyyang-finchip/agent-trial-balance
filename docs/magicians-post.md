@@ -1,8 +1,8 @@
 # Magicians post
 
-Posted on 2026-12-06 as topic 30650: https://ethereum-magicians.org/t/draft-erc-agent-trial-balance-atb-trial-balances-ledgers-and-reproducible-financial-statements-for-ai-economic-units/30650 (now the ERC's `discussions-to`). Filed as ethereum/ERCs PR #2323.
+Posted on 2026-12-06 as topic 30650 and retitled after the number was assigned: https://ethereum-magicians.org/t/erc-8548-agent-trial-balance-atb-trial-balances-ledgers-and-reproducible-financial-statements-for-ai-economic-units/30650 (the `discussions-to` of ERC-8548).
 
-Title: `Draft ERC: Agent Trial Balance (ATB) - trial balances, ledgers and reproducible financial statements for AI economic units`
+Title: `ERC-8548: Agent Trial Balance (ATB) - trial balances, ledgers and reproducible financial statements for AI economic units` (posted as `Draft ERC: Agent Trial Balance (ATB) - …`)
 
 Category: ERCs
 

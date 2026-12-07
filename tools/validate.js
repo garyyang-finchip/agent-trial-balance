@@ -8,7 +8,7 @@ const Ajv = require('ajv/dist/2020');
 const addFormats = require('ajv-formats');
 const atb = require('./lib/atb');
 
-const ASSETS = path.join(__dirname, '..', 'assets', 'erc-atb');
+const ASSETS = path.join(__dirname, '..', 'assets', 'erc-8548');
 const schemasDir = path.join(ASSETS, 'schemas');
 const ajv = new Ajv({ strict: false, allErrors: true });
 addFormats(ajv);

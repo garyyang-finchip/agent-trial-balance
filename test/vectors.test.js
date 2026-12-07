@@ -7,7 +7,7 @@ const path = require('path');
 const { deployAll, replayCase, vector, IDS, atb } = require('./helpers');
 
 const CASES = fs
-  .readdirSync(path.join(__dirname, '..', 'assets', 'erc-atb', 'vectors', 'cases'))
+  .readdirSync(path.join(__dirname, '..', 'assets', 'erc-8548', 'vectors', 'cases'))
   .filter((f) => f.endsWith('.journal.json'))
   .map((f) => f.replace('.journal.json', ''))
   .sort();

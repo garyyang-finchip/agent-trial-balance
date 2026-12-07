@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const atb = require('../lib/atb');
 
-const ASSETS = path.join(__dirname, '..', '..', 'assets', 'erc-atb');
+const ASSETS = path.join(__dirname, '..', '..', 'assets', 'erc-8548');
 const chart = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));
 const policy = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json'), 'utf8'));
 const merkle = JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'merkle.json'), 'utf8'));

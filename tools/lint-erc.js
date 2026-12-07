@@ -3,7 +3,7 @@
 // Lints the ERC text with eipw (the validator used by the ethereum/ERCs repository) in a scratch directory
 // that mirrors the repository layout: ERCS/eip-<number>.md next to stub files for the proposals it links to.
 //
-//   node tools/lint-erc.js [--number 9999] [--source ERCS/erc-atb.md]
+//   node tools/lint-erc.js [--number 8548] [--source ERCS/erc-8548.md]
 
 const fs = require('fs');
 const os = require('os');
@@ -12,8 +12,8 @@ const eipw = require('eipw-lint-js');
 
 const args = process.argv.slice(2);
 const arg = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
-const NUMBER = arg('--number', '9999');
-const SOURCE = path.resolve(arg('--source', path.join(__dirname, '..', 'ERCS', 'erc-atb.md')));
+const NUMBER = arg('--number', '8548');
+const SOURCE = path.resolve(arg('--source', path.join(__dirname, '..', 'ERCS', 'erc-8548.md')));
 
 // Statuses of linked proposals (as published), used to satisfy the status lints offline.
 const STUBS = {
@@ -34,7 +34,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atb-eipw-'));
 const ercs = path.join(dir, 'ERCS');
 fs.mkdirSync(ercs);
 let text = fs.readFileSync(SOURCE, 'utf8');
-text = text.replace(/^eip: .*$/m, `eip: ${NUMBER}`).replace(/\.\.\/assets\/erc-atb\//g, `../assets/eip-${NUMBER}/`);
+text = text.replace(/^eip: .*$/m, `eip: ${NUMBER}`).replace(/\.\.\/assets\/eip-8548\//g, `../assets/eip-${NUMBER}/`);
 const target = path.join(ercs, `eip-${NUMBER}.md`);
 fs.writeFileSync(target, text);
 for (const [n, meta] of Object.entries(STUBS)) {

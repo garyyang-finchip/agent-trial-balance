@@ -1,5 +1,5 @@
 [profile.default]
-src = "assets/erc-atb/contracts"
+src = "assets/erc-8548/contracts"
 out = "out"
 libs = ["lib"]
 test = "test"
