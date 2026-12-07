@@ -34,7 +34,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atb-eipw-'));
 const ercs = path.join(dir, 'ERCS');
 fs.mkdirSync(ercs);
 let text = fs.readFileSync(SOURCE, 'utf8');
-text = text.replace(/^eip: .*$/m, `eip: ${NUMBER}`).replace(/\.\.\/assets\/erc-8548\//g, `../assets/eip-${NUMBER}/`);
+text = text.replace(/^eip: .*$/m, `eip: ${NUMBER}`).replace(/\.\.\/assets\/eip-8548\//g, `../assets/eip-${NUMBER}/`);
 const target = path.join(ercs, `eip-${NUMBER}.md`);
 fs.writeFileSync(target, text);
 for (const [n, meta] of Object.entries(STUBS)) {

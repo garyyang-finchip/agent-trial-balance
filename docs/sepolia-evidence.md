@@ -44,3 +44,5 @@ The second command prints the boundary hash, the authorization hash, the documen
 ## How the run was done
 
 Code deposit on Sepolia costs about 1,550 gas per byte at the time of the run, so a single 12 KB contract would exceed the 2^24 per-transaction gas limit; the state-changing logic therefore sits in three linked libraries, and each deployment stays below the limit (the largest, `ATBRegistryLogic`, used 14.1 M). The transactions were signed offline with `tools/sepolia/build-txs.js` and broadcast through a public JSON-RPC endpoint. Gas limits came from live `eth_estimateGas` plus 15 percent, or six times the local figure for steps that depend on earlier state. The deployer and reviewer keys were generated for this run only.
+
+The run predates the number assignment: the contracts were compiled from `assets/erc-atb/contracts/` (repository commit `931a1e9`), so the compiler metadata and the Sourcify records carry those paths. The files under `assets/erc-8548/contracts/` are byte-identical to them; only the recorded source paths differ.
