@@ -1,20 +1,12 @@
 # Filing steps
 
-The order used for this proposal and the earlier ones of the family: repository, Magicians thread, `discussions-to`, fork branch, PR, PR link in the thread, Sepolia evidence, number assignment, rename.
-
-## Status
-
-| Step | Result |
-|---|---|
-| Repository | `garyyang-finchip/agent-trial-balance` (CC0-1.0, branch `main`) |
-| Magicians thread | topic 30650, retitled `ERC-8548: Agent Trial Balance (ATB) - …` after the number was assigned |
-| Fork branch and PR | `add-erc-agent-trial-balance`, ethereum/ERCs PR #2323 `Add ERC: Agent Trial Balance` |
-| Sepolia evidence | 2026-12-06, see `docs/sepolia-evidence.md` and `deployments/sepolia.json` |
-| Number | ERC-8548, assigned in a review conversation on PR #2323 on 2026-12-06 |
+The order used for the earlier proposals of this family: repository, Magicians thread, `discussions-to`, fork branch, PR, PR link in the thread, number assignment, rename.
 
 ## 1. Repository
 
-Create the public repository and upload the package. The web upload drops dotfiles that the file manager hides (`.gitignore`); add them through "Create new file". Verify from a fresh clone:
+Create the public repository `garyyang-finchip/agent-trial-balance` (CC0-1.0, default branch `main`) and upload the package. Nested dotfiles to add by hand through "Create new file" if the web upload drops them: none in this package (`.gitignore` is at the root).
+
+Verify from a fresh clone:
 
 ```
 npm ci
@@ -23,39 +15,44 @@ npm run check
 
 ## 2. Magicians thread
 
-Post `docs/magicians-post.md` (title, category ERCs, body) and note the topic URL.
+Post `docs/magicians-post.md` (title, category ERCs, body). Note the topic URL.
 
 ## 3. discussions-to
 
-Regenerate the filing package with the topic URL; the script prints the line to apply to the ERC source in the repository:
+Regenerate the filing package and the ERC source with the topic URL:
 
 ```
-python3 scripts/make-filing-package.py --number <placeholder or number> --discussions-to https://ethereum-magicians.org/t/<slug>/<id>
+python3 scripts/make-filing-package.py --number 9999 --discussions-to https://ethereum-magicians.org/t/<slug>/<id>
 ```
+
+The script rewrites `discussions-to` in `ercs-pr-package/ERCS/erc-9999.md`; apply the same line to `ERCS/erc-8548.md` in the repository (the script prints the line).
 
 ## 4. Fork branch
 
-On `ethereum/ERCs`, "Create new file" at `ERCS/erc-9999.md` (the placeholder before a number exists), paste the file and choose "Propose changes"; this cuts a branch in the fork from the current upstream master. Rename the branch to `add-erc-agent-trial-balance`, check with the compare URL that it is upstream master plus this file, and upload `assets/erc-<number>/` onto it. Asset links in the ERC text are written `../assets/eip-<number>/...`, as the ERCs site renames `erc-*` to `eip-*`.
+On `ethereum/ERCs`, use "Create new file" at `ERCS/erc-9999.md`, paste the file, and choose "Propose changes"; this creates a branch in the fork cut from the current upstream master. Rename the branch from `patch-N` to `add-erc-agent-trial-balance`. Verify with the compare URL that the branch is upstream master plus this one file.
+
+Upload `ercs-pr-package/assets/erc-9999/` onto the branch (folder upload; the web UI refuses a single commit above roughly 25 MB, this package is far below). The asset links in the ERC text are written `../assets/eip-9999/...`, as the ERCs site renames `erc-*` to `eip-*`.
 
 ## 5. Pull request
 
-Open the PR to `ethereum/ERCs:master`, title `Add ERC: Agent Trial Balance`. Body: one paragraph (the Abstract's first sentence), the Magicians link and the repository link.
+Open the PR from `add-erc-agent-trial-balance` to `ethereum/ERCs:master`, title `Add ERC: Agent Trial Balance`. Body: one paragraph (the Abstract's first sentence), the Magicians link and the repository link. No attribution lines.
 
-CI: EIP Walidator (eipw), Link Check, Markdown Linter, CodeSpell, HTMLProofer, GitGuardian.
+CI to watch: EIP Walidator (eipw), Link Check, Markdown Linter, CodeSpell, HTMLProofer. The three red "Markdown Linter" annotations present on every ERC PR are the workflow's own grep bug.
 
 ## 6. Thread update
 
-Edit the first post with the PR link. Later evidence goes into the first post by edit, not into a new reply.
+Edit the first post: replace "PR to be added after filing." with the PR link.
 
-## 7. Sepolia evidence
+## 7. Number assignment
 
-Run the evidence (`docs/sepolia-evidence.md`), add `deployments/` to the repository and edit the evidence paragraph into the first post.
+When an editor assigns the number in a review conversation on the ERC file, answer inside that conversation after CI is green and resolve it; then
 
-## 8. Number assignment
+```
+python3 scripts/make-filing-package.py --number <N> --discussions-to https://ethereum-magicians.org/t/erc-<N>-agent-trial-balance/<id>
+```
 
-The editor assigns the number with a suggestion in a review conversation on the ERC file. Do not commit the suggestion; instead:
+Delete `ERCS/erc-9999.md` and `assets/erc-9999/` on the branch, upload `ERCS/erc-<N>.md` and `assets/erc-<N>/`, retitle the Magicians topic `ERC-<N>: Agent Trial Balance`, and update `discussions-to` in the repository source. The repository keeps the source names `ERCS/erc-8548.md` and `assets/erc-8548/` with the number set inside.
 
-1. Retitle the Magicians topic `ERC-<N>: …`.
-2. On the branch, upload `ERCS/erc-<N>.md` and `assets/erc-<N>/` from `python3 scripts/make-filing-package.py --number <N> --discussions-to <new topic URL>`, then delete `ERCS/erc-9999.md` and `assets/erc-9999/`.
-3. In the repository, the ERC source and the assets carry the number too (`ERCS/erc-<N>.md`, `assets/erc-<N>/`); the ERC file is byte-identical to the one on the branch.
-4. When CI is green, answer inside the editor's review conversation and resolve it.
+## 8. Sepolia evidence
+
+After the deployer is funded, run the evidence script (`docs/sepolia-evidence.md`), upload `deployments/sepolia.json` and `deployments/sepolia.period-close-1.json`, and post the evidence reply in the thread.

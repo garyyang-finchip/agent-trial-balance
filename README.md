@@ -1,8 +1,8 @@
 # Agent Trial Balance (ATB)
 
-Reference repository of **ERC-8548: Agent Trial Balance** (Draft): how an AIFi Unit of ERC-8454 records economic events, reconciles native quantities, and publishes a trial balance and financial statements that readers can reproduce under a declared accounting policy.
+Reference repository of the draft ERC **Agent Trial Balance**: how an AIFi Unit of ERC-8454 records economic events, reconciles native quantities, and publishes a trial balance and financial statements that readers can reproduce under a declared accounting policy.
 
-- ERC text: [`ERCS/erc-8548.md`](ERCS/erc-8548.md) (ethereum/ERCs PR [#2323](https://github.com/ethereum/ERCs/pull/2323))
+- ERC text: [`ERCS/erc-8548.md`](ERCS/erc-8548.md) (ERC-8548, the text filed as ethereum/ERCs#2323)
 - Reference contracts: [`assets/erc-8548/contracts/`](assets/erc-8548/contracts) — `ATBRegistry` (Tier A) and `ATBJournal` (Tier B), with their logic in the linked libraries `ATBRegistryLogic`, `ATBJournalPosting` and `ATBJournalSealing`
 - Schemas, profiles (Base Chart v1, base policy), vectors (eleven acceptance-case journals with expected closes) and examples: [`assets/erc-8548/`](assets/erc-8548)
 - Reference reader (replays a journal into closes): [`tools/lib/atb.js`](tools/lib/atb.js), CLI [`tools/resolve.js`](tools/resolve.js)
@@ -24,13 +24,13 @@ Requires ERC-165 and ERC-8454 only. No contract-clock interface is used.
 ## Layout
 
 ```
-ERCS/erc-8548.md                       ERC text, identical to the file on the ethereum/ERCs branch
-assets/erc-8548/contracts/             ATBRegistry.sol, ATBJournal.sol, ATBTypes.sol, ATBErrors.sol, interfaces/, libraries/ (logic libraries, journal state, Merkle)
-assets/erc-8548/schemas/               chart, accounting-policy, journal, period-close, review, authorization, consolidation-basis
-assets/erc-8548/profiles/              base-chart-v1.json, base-policy-usd-accrual.json
-assets/erc-8548/vectors/cases/         the acceptance-case journals (input)
-assets/erc-8548/vectors/*.expected.json  expected closes, roots and hashes per case; ids.json; merkle.json
-assets/erc-8548/examples/              a reporting-authorization record and a recomputation review
+ERCS/erc-8548.md                      ERC text (as filed: number 8548, asset links ../assets/eip-8548/)
+assets/erc-8548/contracts/            ATBRegistry.sol, ATBJournal.sol, ATBTypes.sol, ATBErrors.sol, interfaces/, libraries/ (logic libraries, journal state, Merkle)
+assets/erc-8548/schemas/              chart, accounting-policy, journal, period-close, review, authorization, consolidation-basis
+assets/erc-8548/profiles/             base-chart-v1.json, base-policy-usd-accrual.json
+assets/erc-8548/vectors/cases/        the acceptance-case journals (input)
+assets/erc-8548/vectors/*.expected.json expected closes, roots and hashes per case; ids.json; merkle.json
+assets/erc-8548/examples/             a reporting-authorization record and a recomputation review
 tools/                                reference reader, vector builder, validator, eipw lint
 test/                                 Hardhat tests (registry rules, journal rules, Tier A == Tier B replay of every case)
 scripts/                              make-filing-package.py, sepolia-evidence.js
