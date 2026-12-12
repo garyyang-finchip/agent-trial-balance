@@ -8,8 +8,18 @@
 //   phase B: open the stream, register the Base Chart v1, bind it, post the six postings of case 1, close
 //            period 1, fund the reviewer, record the review, publish the ERC-8454 extension assertion
 //
+//   phase C (revision 1): on the deployed registry and journal, open one stream per acceptance case and replay its postings,
+//            revisions and closes under the case's policy; publish the first close of the first case as an ERC-8454 assertion
+//
 //   node tools/sepolia/build-txs.js --phase A --deployer-key <file> --nonce 0 --first-nonce 0 --gas <json> [--max-fee-gwei 2]
 //   node tools/sepolia/build-txs.js --phase B --deployer-key <file> --reviewer-key <file> --nonce 6 --first-nonce 0 --unit-id 32 --gas <json>
+//   node tools/sepolia/build-txs.js --phase C0 --deployer-key <file> --nonce 18 --gas <json>     (registers the revision 1 Unit)
+//   node tools/sepolia/build-txs.js --phase C --deployer-key <file> --nonce 19 --first-nonce 0 --unit-id <id> --first-stream 2 \
+//        --cases case-4d-partial-disposal-fifo,case-5b-next-period-while-affected --gas <json> [--assert] [--skip-open] [--open-only]
+//   (--skip-open when the stream is already open, --open-only to open it and stop, so that the next stream id can be
+//    read from the receipt before the postings are signed; --assert publishes the first close of the first case)
+//
+// Phase B reproduces the run of 2026-12-06 and uses the policy in force then (deployments/sepolia/policy-v0.1.json).
 //
 // --gas is a JSON object of gas limits by step label (taken from live eth_estimateGas plus a margin).
 // Output: JSON with the signed raw transactions, their hashes and the expected values the run must reproduce.
@@ -45,16 +55,17 @@ const iJou = new ethers.Interface(Journal.abi);
 const iAuf = new ethers.Interface(artifact('IAUFUnitRegistry', 'interfaces').abi);
 const iAr = new ethers.Interface(['function assertStatement((uint8 kind,uint256 unitId,uint32 version,bytes32 profileId,bytes32 contentHash,string contentURI,uint64 validFrom,uint64 validUntil,bytes32 supersedes,bytes payload) input) returns (bytes32)']);
 
-const chart = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));
-const policy = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json'), 'utf8'));
+const { chart, policies } = atb.loadProfiles(path.join(ASSETS, 'profiles'));
+const policy = phase === 'B' ? JSON.parse(fs.readFileSync(path.join(ROOT, 'deployments', 'sepolia', 'policy-v0.1.json'), 'utf8')) : policies.get(atb.DEFAULT_POLICY);
 const loaded = atb.loadChart(chart);
+const plain = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
 
 // deployment order from --first-nonce: ATBRegistryLogic, ATBJournalPosting, ATBJournalSealing, ATBRegistry, ATBJournal
 const firstNonce = Number(arg('--first-nonce', '0'));
 const at = (k) => ethers.getCreateAddress({ from: deployer.address, nonce: firstNonce + k });
 const libAddr = { ATBRegistryLogic: at(0), ATBJournalPosting: at(1), ATBJournalSealing: at(2) };
-const registryAddr = at(3);
-const journalAddr = at(4);
+const registryAddr = arg('--registry', at(3));
+const journalAddr = arg('--journal', at(4));
 
 /** Replaces the library placeholders of an artifact's bytecode with the given addresses. */
 function link(art) {
@@ -79,9 +90,21 @@ const definition = {
   authorities: [{ role: 'definition-controller', account: `eip155:11155111:${deployer.address}` }, { role: 'financial-reporting', account: `eip155:11155111:${deployer.address}` }],
   validity: { from: '2026-11-01T00:00:00Z' },
 };
-const boundaryHash = atb.canonicalHash(definition);
+// revision 1 runs on a Unit of its own whose definition is valid from the first period the cases report
+const definitionR1 = {
+  auf: '1.0',
+  kind: 'unit-definition',
+  unit: { name: 'ATB revision 1 evidence agent', summary: 'One running agent with one settlement wallet; its books exercise the lot table and the finality rules of the Agent Trial Balance.', tags: ['agent', 'atb-evidence'] },
+  elements: [{ kind: 'agent', ref: `eip155:11155111:${deployer.address}` }],
+  relations: [],
+  ports: [{ id: 'settlement', direction: 'inout', class: 'funds' }],
+  authorities: [{ role: 'definition-controller', account: `eip155:11155111:${deployer.address}` }, { role: 'financial-reporting', account: `eip155:11155111:${deployer.address}` }],
+  validity: { from: '2026-01-01T00:00:00Z' },
+};
+const useR1 = phase === 'C0' || phase === 'C';
+const boundaryHash = atb.canonicalHash(useR1 ? definitionR1 : definition);
 
-const out = { phase, deployer: deployer.address, libraries: libAddr, registry: registryAddr, journal: journalAddr, unitRegistry: AUF_UNIT_REGISTRY, assertionRegistry: AUF_ASSERTION_REGISTRY, boundaryHash, definition, txs: [] };
+const out = { phase, deployer: deployer.address, libraries: libAddr, registry: registryAddr, journal: journalAddr, unitRegistry: AUF_UNIT_REGISTRY, assertionRegistry: AUF_ASSERTION_REGISTRY, boundaryHash, definition: useR1 ? definitionR1 : definition, txs: [] };
 
 async function sign(wallet, label, nonce, to, data, value = 0n) {
   const tx = { type: 2, chainId: CHAIN_ID, nonce, to, data, value, gasLimit: BigInt(gas[label] || defaultGas), maxFeePerGas: maxFee, maxPriorityFeePerGas: prio };
@@ -99,6 +122,80 @@ async function main() {
     const jdata = ethers.concat([link(Journal), ethers.AbiCoder.defaultAbiCoder().encode(['address'], [registryAddr])]);
     await sign(deployer, 'deploy ATBJournal', n++, null, jdata);
     await sign(deployer, 'registerUnit', n++, AUF_UNIT_REGISTRY, iAuf.encodeFunctionData('registerUnit', [deployer.address, boundaryHash, 'ipfs://atb-evidence/unit-definition.json', []]));
+  } else if (phase === 'C0') {
+    await sign(deployer, 'registerUnit (revision 1 evidence unit)', n++, AUF_UNIT_REGISTRY, iAuf.encodeFunctionData('registerUnit', [deployer.address, boundaryHash, 'ipfs://atb-evidence/r1/unit-definition.json', []]));
+  } else if (phase === 'C') {
+    const unitId = BigInt(arg('--unit-id'));
+    const authorizationDoc = {
+      atb: '1.0', kind: 'reporting-authorization',
+      unit: { registry: AUF_UNIT_REGISTRY, unitId: Number(unitId), version: 1, boundaryHash },
+      authorizationKind: 'definition-controller',
+      issuer: `eip155:11155111:${deployer.address}`,
+      grantedBy: 'Unit Definition version 1, authorities: financial-reporting',
+      scope: 'All rights and obligations of the Unit Definition version 1.',
+      validFrom: '2026-01-01T00:00:00Z',
+    };
+    const authorizationHash = atb.canonicalHash(authorizationDoc);
+    let streamId = BigInt(arg('--first-stream', '2'));
+    out.expected = { unitId: unitId.toString(), authorizationHash, authorization: authorizationDoc, cases: [] };
+    for (const name of arg('--cases').split(',')) {
+      const journalDoc = JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'cases', `${name}.journal.json`), 'utf8'));
+      journalDoc.stream.unit = { registry: AUF_UNIT_REGISTRY, unitId: Number(unitId), version: 1, boundaryHash };
+      journalDoc.stream.streamId = Number(streamId);
+      journalDoc.stream.authorization = { kind: 'definition-controller', document: 'ipfs://atb-evidence/r1/authorization.json' };
+      const casePolicy = atb.policyOf(journalDoc, policies);
+      const res = atb.resolveJournal(journalDoc, { chart, policy: casePolicy });
+      if (res.violations.length) throw new Error(`${name}: violations ${JSON.stringify(res.violations)}`);
+      if (!args.includes('--skip-open')) await sign(deployer, `openStream ${streamId} (${name})`, n++, registryAddr, iReg.encodeFunctionData('openStream', [{
+        unit: { unitRegistry: AUF_UNIT_REGISTRY, unitId, unitVersion: 1, boundaryHash },
+        basis: atb.BASIS.self, measurement: atb.MEASUREMENT.financial, authorizationKind: atb.AUTHORIZATION['definition-controller'],
+        policyId: atb.policyId(casePolicy), unitOfAccount: atb.denominationId('USD'), openedFrom: atb.toUnix(journalDoc.stream.openedFrom),
+        authorizationHash, authorizationURI: 'ipfs://atb-evidence/r1/authorization.json', descriptorURI: `ipfs://atb-evidence/r1/${name}/stream.json`, journal: journalAddr,
+      }]));
+      if (args.includes('--open-only')) { streamId += 1n; continue; }
+      await sign(deployer, `initStream ${streamId}`, n++, journalAddr, iJou.encodeFunctionData('initStream', [streamId, loaded.chartId]));
+      let posted = 0;
+      let closeIndex = 0;
+      const postUpTo = async (cutoff) => {
+        for (; posted < cutoff; posted++) {
+          const p = res.postings[posted];
+          const s = p.struct;
+          await sign(deployer, `post ${p.ref}`, n++, journalAddr, iJou.encodeFunctionData('post', [streamId, {
+            postingRef: s.postingRef, periodIndex: s.periodIndex, occurredAt: s.occurredAt, kind: s.kind, cashActivity: s.cashActivity, support: s.support,
+            correctionRef: s.correctionRef, measurementHash: s.measurementHash, evidenceHash: s.evidenceHash, dimensionsHash: s.dimensionsHash, memoHash: s.memoHash,
+            amounts: s.amounts.map(([a, v]) => ({ accountId: a, amount: v })),
+            quantities: s.quantities.map(([a, se, q, c]) => ({ accountId: a, seriesId: se, quantity: q, crossing: c })),
+          }]));
+        }
+      };
+      for (const spec of journalDoc.closes) {
+        if (spec.openRevision) {
+          await postUpTo(spec.cutoff ?? posted);
+          await sign(deployer, `openRevision ${streamId}/${spec.openRevision}`, n++, journalAddr, iJou.encodeFunctionData('openRevision', [streamId, spec.openRevision]));
+          continue;
+        }
+        await postUpTo(spec.cutoff ?? res.postings.length);
+        const c = res.closes[closeIndex++];
+        const f = c.fields;
+        await sign(deployer, `closePeriod ${streamId}/${c.periodIndex} v${c.version}`, n++, registryAddr, iReg.encodeFunctionData('closePeriod', [{
+          streamId, periodIndex: f.periodIndex, periodStart: f.periodStart, periodEnd: f.periodEnd, prevCloseHash: f.prevCloseHash, revises: f.revises,
+          unitVersion: 1, boundaryHash, policyId: f.policyId, journalRoot: f.journalRoot, postingCount: f.postingCount, trialBalanceRoot: f.trialBalanceRoot,
+          quantityRoot: f.quantityRoot, debitTotal: f.debitTotal, creditTotal: f.creditTotal, activity: f.activity, documentHash: f.documentHash,
+          closeURI: `ipfs://atb-evidence/r1/${name}/close-${c.periodIndex}-v${c.version}.json`,
+        }]));
+      }
+      out.expected.cases.push({
+        case: name, streamId: streamId.toString(), policy: casePolicy.id, policyId: atb.policyId(casePolicy),
+        postingHashes: res.postings.map((p) => ({ ref: p.ref, postingHash: p.hash })),
+        closes: res.closes.map((c) => ({ periodIndex: c.periodIndex, version: c.version, closeHash: c.closeHash, documentHash: c.documentHash, lotTableRoot: c.lots.root, affected: c.affected, fields: plain(c.fields), document: plain(c.document) })),
+      });
+      streamId += 1n;
+    }
+    if (!args.includes('--assert')) { console.log(JSON.stringify(out, (k, v) => (typeof v === 'bigint' ? v.toString() : v), 2)); return; }
+    const first = out.expected.cases[0].closes[0];
+    const assertion = { kind: 4, unitId, version: 1, profileId: atb.utf8Hash(EXTENSION_PROFILE), contentHash: first.closeHash, contentURI: `ipfs://atb-evidence/r1/${out.expected.cases[0].case}/close-1-v1.json`, validFrom: 0, validUntil: 0, supersedes: ethers.ZeroHash, payload: '0x' };
+    await sign(deployer, 'assertStatement (first close of the first case)', n++, AUF_ASSERTION_REGISTRY, iAr.encodeFunctionData('assertStatement', [assertion]));
+    out.expected.assertion = { profile: EXTENSION_PROFILE, profileId: assertion.profileId, contentHash: first.closeHash };
   } else {
     const unitId = BigInt(arg('--unit-id'));
     const streamId = 1n;

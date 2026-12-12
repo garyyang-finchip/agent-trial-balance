@@ -48,7 +48,23 @@ Opening: 200 USDC and 1 ETH held at a cost of 1,000. The ETH is swapped for a so
 | flows | carried in 200, operating -100, closing 100 |
 | capacity note | units: acquired 1,000, consumed 400, closing 600, carrying amount 40 |
 
-Case 4b: the same swap by a unit whose lot cost is 1,400 gives a gain of 100. Case 4c: the lot cost is unknown; the swap is recorded in quantities only with a measurement gap; the close lists the gap and the statements it affects and withholds the coverage ratio. Nothing is entered as zero.
+The opening ETH carries its lot record (ETH-2026-09-01, 1 ETH, 1,000); the swap relieves it under FIFO and the lot table shows the lot opened and relieved, with the crypto-asset account tied to its lots.
+
+Case 4b: the same swap by a unit whose lot cost is 1,400 gives a gain of 100. Case 4c: the lot cost is unknown; the swap is recorded in quantities only with a measurement gap; the lot table shows the ETH as quantity without a lot record, the relief has no cost and the tie-out is not claimed; the close lists the gap and the statements it affects and withholds the coverage ratio. Nothing is entered as zero.
+
+## Cases 4d and 4e: partial disposal under two named profiles
+
+Opening: 100 USDC and 2 ETH in two lots, ETH-2026-09-01 (1 ETH, 1,000) and ETH-2026-10-15 (1 ETH, 1,400). 1.5 ETH are sold for 2,250 USDC (investing inflow).
+
+| Output | 4d, `base-usd-accrual-fifo` | 4e, `base-usd-accrual-average` |
+|---|---|---|
+| cost relieved | 1,000 + 700 = 1,700 | 1.5 x 1,200 = 1,800 |
+| gain on disposal | 550 | 450 |
+| lots carried out | ETH-2026-10-15: 0.5 ETH at 700 | average pool: 0.5 ETH at 600 |
+| crypto assets (1400) | 700, ties to the lots | 600, ties to the lots |
+| flows | investing +2,250, closing cash 2,350 | the same |
+
+A reader rebuilds the lot table from the journal and the lot records, compares `lotTableRoot`, recomputes the relief under the method and checks it against the posted credit to 1400. Booking the 4d sale as if the October lot had gone first is reported as a relief mismatch and as a failed tie-out; the same booking is valid under specific identification.
 
 ## Case 5: restatement, authorization and replay
 
@@ -61,5 +77,22 @@ Case 4b: the same swap by a unit whose lot cost is 1,400 gives a gain of 100. Ca
 | March v1 | the bill is paid: cash -30, payable 0, result 0 |
 
 After January v2 is published, February v1 is `affected` (its prev is no longer the latest January) until February v2 is issued. A second booking of `corr:jan-inference-bill` as a prior-period adjustment in March is rejected by the journal (`CorrectionAlreadyUsed`) and flagged by the reader. Closing cash 85, net assets 85.
+
+With the close times of the journal, February v1 is provisional from the recording of January v2 (10 March) until February v2 (12 March).
+
+## Case 5b: the next period while an earlier one is affected
+
+The facts of case 5 with a different order: March v1 is closed on 2 April from February v1 while February is affected; February v2 follows on 20 May and March v2 on 21 May. The registry accepts every close.
+
+| Time | Status reported by the reader (grace window 30 days) |
+|---|---|
+| 5 March | January v1 final, February v1 final |
+| 11 March | January v1 superseded, January v2 final, February v1 provisional |
+| 3 April | February v1 provisional, March v1 provisional (it carries from February v1) |
+| 15 April | February v1 overdue, March v1 overdue |
+| 20 May (after February v2) | February v2 final, March v1 overdue |
+| 22 May | every latest version final |
+
+On chain, `isAffected(March v1)` is false until February v2 exists, because it compares with the previous period only; the reader walks the chain of `prevCloseHash` and sees the affected February v1 behind it.
 
 The authorization rules are exercised in `test/registry.test.js`: a Definition Controller without an authorization record cannot open a Self stream; a non-controller with an external document opens a Self stream that is recorded as declared, not verified; a frozen Unit reports under a declared authorization; observers never carry an authorization. The replay identity is exercised in `test/vectors.test.js`: the same public journals produce the same five close hashes on chain and off chain.

@@ -1,3 +1,6 @@
 # Deployments
 
-Records of evidence runs of the reference implementation. `sepolia.json` and `sepolia.period-close-1.json` are written by `scripts/sepolia-evidence.js` (see `docs/sepolia-evidence.md`).
+Records of evidence runs of the reference implementation on Sepolia, written from `tools/sepolia/build-txs.js` (see `docs/sepolia-evidence.md`).
+
+- `sepolia.json`: the run of 2026-12-06 (contracts, Unit 32, stream 1, acceptance case 1, review, ERC-8454 assertion); `sepolia/` holds the documents its hashes commit to, including `policy-v0.1.json`, the policy in force for that run.
+- `sepolia-r1.json`: the revision-1 run of 2026-12-11 on the same contracts (Unit 33; stream 3, case 4d with its lot table; stream 4, case 5b with revisions, re-issue and the finality timeline; one ERC-8454 assertion); `sepolia/r1/` holds its Unit Definition, authorization and close documents.

@@ -3,11 +3,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { AbiCoder, keccak256 } = require('ethers');
 const atb = require('../lib/atb');
 
 const ASSETS = path.join(__dirname, '..', '..', 'assets', 'erc-8548');
-const chart = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));
-const policy = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json'), 'utf8'));
+const { chart, policies } = atb.loadProfiles(path.join(ASSETS, 'profiles'));
+const policy = policies.get(atb.DEFAULT_POLICY);
+const average = policies.get('atb:policy:base-usd-accrual-average@1');
 const merkle = JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'merkle.json'), 'utf8'));
 const ids = JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'ids.json'), 'utf8'));
 const journalOf = (name) => JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'cases', `${name}.journal.json`), 'utf8'));
@@ -37,7 +39,7 @@ test('amounts: parsing and formatting in minor units', () => {
 test('chart and policy identifiers are stable', () => {
   const loaded = atb.loadChart(chart);
   assert.equal(loaded.chartId, ids.chartId);
-  assert.equal(atb.policyId(policy), ids.policyId);
+  for (const p of policies.values()) assert.equal(atb.policyId(p), ids.policies[p.id].policyId);
   assert.equal(atb.accountId('1000'), ids.accounts['1000'].accountId);
   for (let i = 1; i < loaded.accounts.length; i++) assert.ok(BigInt(loaded.accounts[i - 1].accountId) < BigInt(loaded.accounts[i].accountId));
 });
@@ -100,4 +102,112 @@ test('period-close documents are canonical and reproducible', () => {
   assert.equal(atb.canonicalHash(doc), c.documentHash);
   assert.equal(atb.closeHashOf(c.fields), c.closeHash);
   assert.equal(c.statements.result.totals.income, '65.00');
+});
+
+// ---------------------------------------------------------------------------------------------------
+// revision 1: lot table, mandatory flags, finality, authorization basis, base profiles
+// ---------------------------------------------------------------------------------------------------
+
+test('lot table: a reader rebuilds the disposal cost and result of case 4d from the close alone', () => {
+  const res = atb.resolveJournal(journalOf('case-4d-partial-disposal-fifo'), { chart, policy });
+  const doc = res.closes[0].document;
+  const leaves = doc.lotTable.rows.map((r) => keccak256(AbiCoder.defaultAbiCoder().encode(atb.LOT_LEAF_TYPES, [
+    atb.accountId(r.account), r.seriesId, r.lotId, r.acquiredAt, atb.LOT_STATUS[r.status],
+    BigInt(r.opening.quantity), BigInt(r.opening.cost ?? 0), BigInt(r.in.quantity), BigInt(r.in.cost ?? 0),
+    BigInt(r.relief.quantity), BigInt(r.relief.cost ?? 0), BigInt(r.closing.quantity), BigInt(r.closing.cost ?? 0)])));
+  assert.equal(atb.merkleRoot(leaves), doc.roots.lotTableRoot);
+  const relieved = doc.lotTable.rows.reduce((a, r) => a + BigInt(r.relief.cost), 0n);
+  assert.equal(relieved, 170000n);
+  const consideration = 225000n;
+  assert.equal(consideration - relieved, BigInt(doc.lotTable.disposals[0].resultOfPosting));
+  assert.equal(doc.lotTable.tieOut[0].ties, true);
+});
+
+test('lot table: the same sale under moving average gives the result of the named profile', () => {
+  const res = atb.resolveJournal(journalOf('case-4e-partial-disposal-average'), { chart, policy: average });
+  const c = res.closes[0];
+  assert.equal(c.document.lotTable.method, 'average');
+  assert.equal(c.document.lotTable.disposals[0].relievedCost, '180000');
+  assert.equal(c.statements.result.totals.netResult, '450.00');
+  assert.equal(c.document.stream.policyProfile.kind, 'base');
+  assert.equal(res.violations.length, 0);
+});
+
+test('lot table: a relief that disagrees with the method, or an inflow without a lot record, is flagged', () => {
+  const j = journalOf('case-4d-partial-disposal-fifo');
+  const wrong = JSON.parse(JSON.stringify(j));
+  // book the disposal as if the October lot (1,400) had been sold first
+  wrong.postings[1].amounts = [{ account: '1000', amount: '2250.00' }, { account: '1400', amount: '-1900.00' }, { account: '4200', amount: '-350.00' }];
+  wrong.postings[1].measurement.relieved = [{ lot: 'ETH-2026-10-15', quantity: '1000000000000000000', cost: '1400.00' }, { lot: 'ETH-2026-09-01', quantity: '500000000000000000', cost: '500.00' }];
+  const errs = atb.resolveJournal(wrong, { chart, policy }).violations.map((v) => v.errors.join(',')).join(';');
+  assert.ok(errs.includes('LotReliefMismatch'), errs);
+  assert.ok(errs.includes('LotTableDoesNotTie'), errs);
+  // the same booking is valid under specific identification
+  const specific = { ...policy, id: 'x:test:policy:specific@1', lots: { ...policy.lots, method: 'specific-id' } };
+  assert.equal(atb.resolveJournal(wrong, { chart, policy: specific }).violations.filter((v) => !String(v.errors).startsWith('Policy')).length, 0);
+  const unlotted = JSON.parse(JSON.stringify(j));
+  delete unlotted.postings[0].measurement.lots;
+  const errs2 = atb.resolveJournal(unlotted, { chart, policy }).violations.map((v) => v.errors.join(',')).join(';');
+  assert.ok(errs2.includes('LotRecordMissing:1400'), errs2);
+  assert.ok(errs2.includes('LotGapNotDeclared'), errs2);
+});
+
+test('missing lot: the relief stays a gap and the tie-out is not claimed', () => {
+  const c = atb.resolveJournal(journalOf('case-4c-exchange-missing-cost-lot'), { chart, policy }).closes[0];
+  const row = c.document.lotTable.rows[0];
+  assert.equal(row.status, 'gap');
+  assert.equal(row.relief.cost, null);
+  assert.equal(c.document.lotTable.disposals[0].relievedCost, null);
+  assert.equal(c.document.lotTable.tieOut[0].ties, null);
+});
+
+test('flags: without restricted and custody the split of rights is withheld, never shown as free', () => {
+  const noFlags = { ...policy, id: 'x:test:policy:no-flags@1', flagsApplied: ['cash-scope', 'capacity'] };
+  const res = atb.resolveJournal(journalOf('case-1-foga-sponsor-paid'), { chart, policy: noFlags });
+  const c = res.closes[0];
+  assert.ok(res.violations.some((v) => v.errors.some((e) => e.startsWith('PolicyFlagsIncomplete:restricted,custody'))));
+  assert.equal(c.document.notes.rightsRestrictionsCommitments.determinable, false);
+  assert.equal(c.document.notes.rightsRestrictionsCommitments.ownedFree, null);
+  assert.equal(c.document.indicators.freeLiquidFunds, null);
+  assert.equal(c.document.notes.disclosureGaps[0].item, 'rightsRestrictionsCommitments');
+  const full = atb.resolveJournal(journalOf('case-1-foga-sponsor-paid'), { chart, policy }).closes[0];
+  assert.equal(full.document.notes.rightsRestrictionsCommitments.determinable, true);
+  assert.notEqual(full.document.indicators.freeLiquidFunds, null);
+});
+
+test('finality: a close carrying from an affected close is provisional, then overdue, then superseded', () => {
+  const res = atb.resolveJournal(journalOf('case-5b-next-period-while-affected'), { chart, policy });
+  assert.equal(res.statusesAt('2026-04-03T00:00:00Z')['3v1'], 'provisional');
+  assert.equal(res.statusesAt('2026-04-08T23:59:59Z')['3v1'], 'provisional');
+  assert.equal(res.statusesAt('2026-04-09T00:00:00Z')['3v1'], 'overdue');
+  const marV1 = res.closes.find((c) => c.periodIndex === 3 && c.version === 1);
+  const febV1 = res.closes.find((c) => c.periodIndex === 2 && c.version === 1);
+  // the on-chain flag compares with the previous period only: at the time March v1 is closed it is not set
+  assert.equal(marV1.prevCloseHash, febV1.closeHash);
+  const atEnd = res.statusesAt('2026-06-01T00:00:00Z');
+  assert.deepEqual(Object.values(atEnd).filter((s) => s !== 'superseded' && s !== 'final'), []);
+  const noGrace = { ...policy, id: 'x:test:policy:no-grace@1', revisions: { reissueGraceDays: 0 } };
+  assert.equal(atb.resolveJournal(journalOf('case-5b-next-period-while-affected'), { chart, policy: noGrace }).statusesAt('2026-03-11T00:00:00Z')['2v1'], 'overdue');
+});
+
+test('authorization: each close states whether its reporting authorization was verified on chain', () => {
+  const verified = atb.resolveJournal(journalOf('case-1-foga-sponsor-paid'), { chart, policy }).closes[0].document.authorization;
+  assert.deepEqual([verified.kind, verified.verified, verified.basis], ['definition-controller', true, 'verified-onchain']);
+  for (const kind of ['unit-definition-authority', 'external-document']) {
+    const j = journalOf('case-1-foga-sponsor-paid');
+    j.stream.authorization.kind = kind;
+    const a = atb.resolveJournal(j, { chart, policy }).closes[0].document.authorization;
+    assert.deepEqual([a.kind, a.verified, a.basis], [kind, false, 'declared']);
+  }
+});
+
+test('base profiles: comparability is reported as base, derived with deviations, or custom', () => {
+  const baseIds = new Set([...policies.values()].map((p) => atb.policyId(p)));
+  assert.equal(policies.size, 3);
+  for (const p of policies.values()) assert.equal(atb.comparabilityOf(p, baseIds).kind, 'base');
+  const derived = { ...policy, id: 'x:test:policy:derived@1', profile: { kind: 'derived', base: policy.id, basePolicyId: atb.policyId(policy), deviations: [{ field: 'revisions.reissueGraceDays', description: '60 days' }] }, revisions: { reissueGraceDays: 60 } };
+  assert.deepEqual(atb.comparabilityOf(derived, baseIds), { kind: 'derived', profile: policy.id, basePolicyId: atb.policyId(policy), deviations: 1 });
+  assert.equal(atb.comparabilityOf({ ...policy, profile: { kind: 'custom' } }, baseIds).kind, 'custom');
+  // a policy that calls itself base but is not one of the published profiles is not reported as base
+  assert.equal(atb.comparabilityOf({ ...policy, id: 'x:test:policy:fake@1', rounding: 'up' }, baseIds).kind, 'custom');
 });

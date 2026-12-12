@@ -62,3 +62,17 @@ A difference in any of these breaks interoperability; all of them are exercised 
 ## What is deliberately left out of v1
 
 Prices and exchange rates (policy and ERC-8454 receipts), taxes, audit standards, cross-chain consolidation, event-to-posting mappings for ERC-8414, ERC-8338 and ERC-8506 (candidate mapping profiles), signed closes, and any numeric threshold of self-sufficiency.
+
+## Revision 1: decisions on the first review
+
+The first substantive review on the Magicians thread (topic 30650, posts 3 and 5) answered the four questions of the first post and raised a fifth point. Each was adopted as follows; contracts, interfaces and on-chain roots are unchanged.
+
+| Point | Decision | ERC sections |
+|---|---|---|
+| Lot tables for disposals | A lot table with `lotTableRoot` in the close document, committed through `documentHash`; it covers every lot-measured holding with a balance, so that the next period's disposals can be rebuilt; the policy names the lot method (`fifo`, `average`, `specific-id`) and the lot-measured accounts; quantity without a lot record is relieved first and is a gap, never zero; a tie-out per lot-measured account | 4.4, 5.6, 11, Rationale |
+| Mandatory flags | `restricted` and `custody` mandatory for every chart, listed with `cash-scope` in the policy's `flagsApplied`; `capacity` optional; without the two, note (a) is not determinable, appears in the new note (f) disclosure gaps, and the freely usable funds and runway indicators are withheld | 4.4, 5.4, 6.1, 12 |
+| Affected close and the next period | No hard block (the registry already accepted the next period); finality computed by readers from the published versions and `closedAt`: superseded, final, provisional within the policy's re-issue grace window, overdue after; the chain of `prevCloseHash` is walked, because `isAffected` compares with the previous period only; no stored `hasAffectedPredecessor` field, since it could not reflect later revisions | 4.4, 5.5, Rationale |
+| Verified or declared authorization | Every close document repeats `kind`, `verified` and `basis` (`verified-onchain`, `declared`, `observer`) and readers check them against `streamOf`; both paths stay; a proof-based check of Unit Definition authorities is left to a later profile | 4.2, 7.3, Security |
+| Policy choice | Three named base profiles (USD accrual FIFO, USD accrual moving average, USD settled FIFO); every policy declares `base`, `derived` (with base and deviations) or `custom`; readers report comparability; a self-declared base that matches no published `policyId` is custom | 4.4, Rationale, Security |
+
+New acceptance cases: 4d and 4e (the same partial disposal under FIFO and moving average) and 5b (a period closed while an earlier one is affected, with the status timeline). Cases 4 and 4b now carry structured lot records; case 5 carries close times and a status timeline.

@@ -2,7 +2,9 @@
 'use strict';
 // Resolves one acceptance-case journal (or any journal file) and prints the closes it produces.
 //
-//   node tools/resolve.js <journal.json> [--chart base-chart-v1.json] [--policy base-policy-usd-accrual.json] [--json]
+//   node tools/resolve.js <journal.json> [--chart base-chart-v1.json] [--policy <policy.json>] [--at <ISO time>] [--json]
+//
+// The policy defaults to the one the journal names (stream.policy) among the published profiles.
 //
 // With --json the full period-close documents are printed; otherwise a readable summary per close.
 const fs = require('fs');
@@ -14,9 +16,11 @@ const arg = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] :
 const file = args.find((a) => !a.startsWith('--') && (args.indexOf(a) === 0 || !args[args.indexOf(a) - 1].startsWith('--')));
 if (!file) { console.error('usage: node tools/resolve.js <journal.json> [--json]'); process.exit(2); }
 const ASSETS = path.join(__dirname, '..', 'assets', 'erc-8548');
-const chart = JSON.parse(fs.readFileSync(arg('--chart', path.join(ASSETS, 'profiles', 'base-chart-v1.json')), 'utf8'));
-const policy = JSON.parse(fs.readFileSync(arg('--policy', path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json')), 'utf8'));
+const profiles = atb.loadProfiles(path.join(ASSETS, 'profiles'));
+const chart = arg('--chart') ? JSON.parse(fs.readFileSync(arg('--chart'), 'utf8')) : profiles.chart;
 const journal = JSON.parse(fs.readFileSync(file, 'utf8'));
+const policy = arg('--policy') ? JSON.parse(fs.readFileSync(arg('--policy'), 'utf8')) : atb.policyOf(journal, profiles.policies);
+const baseIds = new Set([...profiles.policies.values()].filter((p) => p.profile && p.profile.kind === 'base').map((p) => atb.policyId(p)));
 const res = atb.resolveJournal(journal, { chart, policy });
 const str = (o) => JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? v.toString() : v), 2);
 
@@ -25,6 +29,9 @@ if (args.includes('--json')) {
   process.exit(res.violations.length ? 1 : 0);
 }
 console.log(`${journal.case || file}: stream ${res.streamId}, chart ${res.chart.id} (${res.chart.chartId.slice(0, 10)}...), policy ${policy.id}`);
+const cmp = atb.comparabilityOf(policy, baseIds);
+console.log(`policy comparability: ${cmp.kind === 'base' ? `base profile ${cmp.profile}` : cmp.kind === 'derived' ? `derived from ${cmp.profile} with ${cmp.deviations} deviation(s)` : 'custom (no base profile)'}`);
+console.log(`reporting authorization: ${res.authorization.kind}, ${res.authorization.basis}`);
 const dec = res.ctx.decimals;
 for (const c of res.closes) {
   const d = c.document;
@@ -48,6 +55,17 @@ for (const c of res.closes) {
   if (d.notes.measurementGaps.length) console.log(`  measurement gaps: ${d.notes.measurementGaps.map((g) => g.posting).join(', ')}`);
   if (d.notes.consolidation && d.notes.consolidation.reconciliation && d.notes.consolidation.reconciliation.unmatched && d.notes.consolidation.reconciliation.unmatched.length) console.log(`  UNMATCHED intra-group: ${JSON.stringify(d.notes.consolidation.reconciliation.unmatched)}`);
   if (d.openingBridge && d.openingBridge.length) console.log(`  opening bridge: ${JSON.stringify(d.openingBridge)}`);
+  if (d.notes.disclosureGaps.length) console.log(`  disclosure gaps: ${JSON.stringify(d.notes.disclosureGaps)}`);
+  if (d.lotTable.rows.length) {
+    console.log(`  lot table (${d.lotTable.method}), root ${d.roots.lotTableRoot}:`);
+    for (const r of d.lotTable.rows) console.log(`    ${r.account} ${r.lot || '(no lot record)'}  opening ${r.opening.quantity}/${r.opening.cost}  in ${r.in.quantity}/${r.in.cost}  relief ${r.relief.quantity}/${r.relief.cost}  closing ${r.closing.quantity}/${r.closing.cost}`);
+    for (const x of d.lotTable.disposals) console.log(`    disposal ${x.posting}: ${x.quantity} relieved at ${x.relievedCost === null ? 'unknown cost (gap)' : atb.formatAmount(BigInt(x.relievedCost), dec)}${x.resultOfPosting !== null ? `, result ${atb.formatAmount(BigInt(x.resultOfPosting), dec)}` : ''}`);
+    for (const t of d.lotTable.tieOut) console.log(`    tie-out ${t.account}: lots ${t.lotCost} balance ${t.balance} ${t.ties === null ? '(not tieable: unlotted quantity)' : t.ties ? 'ties' : 'DOES NOT TIE'}`);
+  }
   console.log(`  indicators: ${JSON.stringify(d.indicators)}`);
+}
+if (res.closes.some((c) => c.closedAt !== undefined)) {
+  const at = arg('--at') || new Date(Math.max(...res.closes.map((c) => c.closedAt || 0)) * 1000 + 86400000).toISOString();
+  console.log(`\nstatus at ${at}: ${JSON.stringify(res.statusesAt(at))}`);
 }
 if (res.violations.length) { console.log('\nVIOLATIONS: ' + str(res.violations)); process.exit(1); }

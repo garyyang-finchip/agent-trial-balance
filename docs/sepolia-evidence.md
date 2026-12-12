@@ -1,8 +1,12 @@
 # Sepolia evidence
 
+Two runs on the same contracts: the first on 2026-12-06 (below), and the revision-1 run on 2026-12-11 (last section).
+
+## Run of 2026-12-06
+
 Run on 2026-12-06, blocks 12283059 to 12283095: 19 transactions, every receipt successful, 79.8 M gas in total. The full record is `deployments/sepolia.json`; the documents the on-chain hashes commit to are under `deployments/sepolia/`.
 
-## Contracts
+### Contracts
 
 All five are Sourcify exact matches (creation and runtime bytecode).
 
@@ -16,7 +20,7 @@ All five are Sourcify exact matches (creation and runtime bytecode).
 
 The registry binds to the live ERC-8454 registries of the ERC-8454 evidence run: `AUFUnitRegistry` `0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8` and `AUFAssertionRegistry` `0xC4f30AfAFFC9E5a7bDEd58c411B87ABe3FBbEd00`.
 
-## What is on chain
+### What is on chain
 
 1. **Unit.** Unit 32 on the ERC-8454 Unit Registry, version 1, boundary hash `0x97e274a69fe3d26d85e1dd272ad2a09bba398f7b39ed095081f75c7d83b07049` = canonical hash of `deployments/sepolia/unit-definition.json`, Definition Controller = deployer.
 2. **Stream 1.** Self, Financial, authorization kind 1 (Definition Controller) verified on chain (`authorizationVerified = true`), unit of account USD, policy `0x0e9ec251...35f1` (the base policy), bound to the journal with the Base Chart v1 (`chartId 0x6d5bb82f...fdf5e`). The authorization hash is the canonical hash of `deployments/sepolia/authorization.json`.
@@ -32,17 +36,27 @@ The registry binds to the live ERC-8454 registries of the ERC-8454 evidence run:
 
 Read back at block 12283100: `latestClose(1, 1)` = the close hash, `isAffected` = false, `reviewCount` = 1, `closingOf(1, 1, 1000)` = 10000 (100.00), `closingOf(1, 1, 3000)` = -14000 (-140.00).
 
-## Reproduce
+### Reproduce
 
 ```
-node tools/resolve.js assets/erc-8548/vectors/cases/case-1-foga-sponsor-paid.journal.json
-node -e "const a=require('./tools/lib/atb');for(const f of ['unit-definition','authorization','period-close-1','review-1'])console.log(f,a.canonicalHash(require('./deployments/sepolia/'+f+'.json')))"
+node -e "const a=require('./tools/lib/atb');for(const f of ['unit-definition','authorization','period-close-1','review-1','policy-v0.1'])console.log(f,a.canonicalHash(require('./deployments/sepolia/'+f+'.json')))"
 ```
 
-The second command prints the boundary hash, the authorization hash, the document hash and the review report hash recorded on chain.
+The command prints the boundary hash, the authorization hash, the document hash, the review report hash and the policy id recorded on chain. The run used the policy and the close-document format in force before revision 1 (`deployments/sepolia/policy-v0.1.json`); the posting hashes and the three roots of case 1 are unchanged by revision 1, so `node tools/resolve.js assets/erc-8548/vectors/cases/case-1-foga-sponsor-paid.journal.json` still prints them, while its document and close hashes now follow the revision-1 format.
 
-## How the run was done
+### How the run was done
 
 Code deposit on Sepolia costs about 1,550 gas per byte at the time of the run, so a single 12 KB contract would exceed the 2^24 per-transaction gas limit; the state-changing logic therefore sits in three linked libraries, and each deployment stays below the limit (the largest, `ATBRegistryLogic`, used 14.1 M). The transactions were signed offline with `tools/sepolia/build-txs.js` and broadcast through a public JSON-RPC endpoint. Gas limits came from live `eth_estimateGas` plus 15 percent, or six times the local figure for steps that depend on earlier state. The deployer and reviewer keys were generated for this run only.
 
 The run predates the number assignment: the contracts were compiled from `assets/erc-atb/contracts/` (repository commit `931a1e9`), so the compiler metadata and the Sourcify records carry those paths. The files under `assets/erc-8548/contracts/` are byte-identical to them; only the recorded source paths differ.
+
+## Revision 1 run (2026-12-11)
+
+The same registry and journal, unchanged, and a new ERC-8454 Unit for the purpose: Unit 33, version 1, boundary hash `0x0faf5971b90a7033de175b9ba71daa96b075eede94c0171e43aea4e5334a8a15` = canonical hash of `deployments/sepolia/r1/unit-definition.json` (valid from 2026-01-01, so that it covers the periods of case 5b). Both streams are Self streams under kind 1, verified on chain, with the authorization of `deployments/sepolia/r1/authorization.json`, and use the base profile `atb:policy:base-usd-accrual-fifo@1` (`policyId 0xd1c09c9f...3dcf9`). 26 transactions in blocks 12317607 to 12317653, 41.6 M gas; the full record is `deployments/sepolia-r1.json` and the close documents are in `deployments/sepolia/r1/`.
+
+1. **Lot table (stream 3, case 4d).** Two lots carried in (1 ETH at 1,000 and 1 ETH at 1,400), 1.5 ETH sold for 2,250 USDC. The close (`0x2b85b779...882707`) commits through its document hash to the lot table with root `0xd1823666e17d74660c2d29b23cadd956a4fac247c88678ae2650491b38662539`, the same root as the vector of case 4d: cost relieved 1,700, gain 550, 0.5 ETH carried out at 700, account 1400 tied to its lots. The close is published as an ERC-8454 extension assertion (kind 4, content hash = close hash).
+2. **Next period while an earlier one is affected (stream 4, case 5b).** January v1 and February v1 closed; January revised (v2) with the restatement; March v1 closed from February v1 while February was affected, and accepted by the registry; February v2 and March v2 re-issued afterwards. `isAffected(March v1)` was false at the block of its own close and became true once February v2 was recorded, which is why the reader walks the chain. With the recorded `closedAt` values the reader reports February v1 provisional from the recording of January v2 and March v1 provisional from its own recording, and every latest version final once March v2 is recorded; had February and March not been re-issued, both would be overdue 30 days after January v2. The trial balance and quantity roots of every close equal the vector of case 5b.
+
+All on-chain fields of the seven closes (document hash, roots, totals, succession) equal the reader's values; `latestClose` and `isAffected` at block 12317654 match the reader's view.
+
+Stream 2 of the registry was opened by another issuer between the two runs. The first `openStream` of this run therefore received stream id 3, and the `initStream` signed for stream 2 reverted (recorded in the transaction list); the run continued on stream 3.

@@ -20,8 +20,7 @@ const CASES = path.join(ASSETS, 'vectors', 'cases');
 const OUT = path.join(ASSETS, 'vectors');
 const checkOnly = process.argv.includes('--check');
 
-const chart = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));
-const policy = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json'), 'utf8'));
+const { chart, policies } = atb.loadProfiles(path.join(ASSETS, 'profiles'));
 const loaded = atb.loadChart(chart);
 
 const str = (v) => (typeof v === 'bigint' ? v.toString() : v);
@@ -86,6 +85,18 @@ function checkExpected(journal, res) {
     }
     if (x.measurementGaps !== undefined) eq(`${journal.case} gaps`, c.statements.notes.measurementGaps.length, x.measurementGaps);
     if (x.indicators) for (const [k, want] of Object.entries(x.indicators)) eq(`${journal.case} indicators.${k}`, c.statements.indicators[k], want);
+    if (x.lots) {
+      const lt = c.document.lotTable;
+      eq(`${journal.case} lot method`, lt.method, x.lots.method);
+      if (x.lots.relievedCost !== undefined) eq(`${journal.case} relieved cost`, fmt(lt.disposals.reduce((a, d) => a + BigInt(d.relievedCost), 0n)), x.lots.relievedCost);
+      if (x.lots.ties !== undefined) for (const t of lt.tieOut) eq(`${journal.case} tie-out ${t.account}`, t.ties, x.lots.ties);
+      if (x.lots.closing) for (const [label, want] of Object.entries(x.lots.closing)) {
+        const row = lt.rows.find((r) => r.lot === label);
+        if (!row) { fail(`${journal.case} lot ${label} missing`); continue; }
+        eq(`${journal.case} lot ${label} closing quantity`, row.closing.quantity, want.quantity);
+        eq(`${journal.case} lot ${label} closing cost`, fmt(BigInt(row.closing.cost)), want.cost);
+      }
+    }
     if (x.openingBridge) for (const [code, want] of Object.entries(x.openingBridge)) {
       const b = (c.document.openingBridge || []).find((r) => r.account === code);
       if (!b) fail(`${journal.case} opening bridge for ${code} missing`);
@@ -102,6 +113,10 @@ function checkExpected(journal, res) {
   } else {
     checkClose(res.closes[0], e);
   }
+  for (const snap of e.statusTimeline || []) {
+    const got = res.statusesAt(snap.at);
+    eq(`${journal.case} statuses at ${snap.at}`, JSON.stringify(got, Object.keys(got).sort()), JSON.stringify(snap.statuses, Object.keys(snap.statuses).sort()));
+  }
   if (res.violations.length) fail(`${journal.case} violations: ${JSON.stringify(res.violations)}`);
 }
 
@@ -111,7 +126,9 @@ function vectorOf(journal, res) {
     title: journal.title,
     streamId: res.streamId,
     chartId: res.chart.chartId,
+    policy: res.policy.id,
     policyId: res.policyId,
+    authorization: res.authorization,
     unitOfAccount: journal.stream.unitOfAccount ? atb.denominationId(journal.stream.unitOfAccount) : null,
     series: Object.fromEntries(Object.entries(journal.series || {}).map(([k, v]) => [k, { identifier: v, seriesId: atb.seriesId(v) }])),
     postings: res.postings.map((p) => ({
@@ -141,14 +158,18 @@ function vectorOf(journal, res) {
       documentHash: c.documentHash,
       closeHash: c.closeHash,
       affected: c.affected,
+      closedAt: c.closedAt ?? null,
+      lotTableRoot: c.lots.root,
       trialBalance: c.tables.rows.filter((r) => r.opening || r.debit || r.credit || r.closing).map((r) => ({ account: r.code, opening: r.opening, debit: r.debit, credit: r.credit, closing: r.closing })),
       quantityRegister: c.document.quantityRegister,
+      lotTable: c.document.lotTable,
       statements: c.document.statements,
       notes: c.document.notes,
       indicators: c.document.indicators,
       openingBridge: c.document.openingBridge || [],
       document: c.document,
     })),
+    statusTimeline: (journal.expected && journal.expected.statusTimeline ? journal.expected.statusTimeline : []).map((snap) => ({ at: snap.at, statuses: res.statusesAt(snap.at) })),
     violations: res.violations,
   });
 }
@@ -158,6 +179,7 @@ function main() {
   const written = [];
   for (const f of files) {
     const journal = JSON.parse(fs.readFileSync(path.join(CASES, f), 'utf8'));
+    const policy = atb.policyOf(journal, policies);
     const res = atb.resolveJournal(journal, { chart, policy });
     console.log(`${journal.case}: ${res.postings.length} postings, ${res.closes.length} closes`);
     checkExpected(journal, res);
@@ -177,7 +199,9 @@ function main() {
   const ids = {
     interfaces: {},
     chartId: loaded.chartId,
-    policyId: atb.policyId(policy),
+    defaultPolicy: atb.DEFAULT_POLICY,
+    policies: Object.fromEntries([...policies.values()].map((p) => [p.id, { policyId: atb.policyId(p), profile: p.profile, lotMethod: p.lots.method }])),
+    lotLeaf: { types: atb.LOT_LEAF_TYPES, averageLotId: atb.AVERAGE_LOT },
     accounts: Object.fromEntries(loaded.accounts.map((a) => [a.code, { accountId: a.accountId, nature: a.nature, class: a.class, flags: a.flags }])),
     denominations: { USD: atb.denominationId('USD') },
     descriptorKinds: {

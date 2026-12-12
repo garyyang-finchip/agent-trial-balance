@@ -8,8 +8,9 @@ const atb = require('../tools/lib/atb');
 const ASSETS = path.join(__dirname, '..', 'assets', 'erc-8548');
 const ZERO = atb.ZERO;
 
-const CHART = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));
-const POLICY = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json'), 'utf8'));
+const { chart: CHART, policies: POLICIES } = atb.loadProfiles(path.join(ASSETS, 'profiles'));
+const POLICY = POLICIES.get(atb.DEFAULT_POLICY);
+const policyIdOf = (j) => atb.policyId(atb.policyOf(j, POLICIES));
 const IDS = JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'ids.json'), 'utf8'));
 const LOADED_CHART = atb.loadChart(CHART);
 
@@ -80,7 +81,7 @@ function streamInput(j, { auf, journal, authorizationKind, basis, measurement })
     basis: basis ?? atb.BASIS[st.basis],
     measurement: measurement ?? atb.MEASUREMENT[st.measurement],
     authorizationKind: authorizationKind ?? (st.authorization ? atb.AUTHORIZATION[st.authorization.kind] : 0),
-    policyId: atb.policyId(POLICY),
+    policyId: policyIdOf(j),
     unitOfAccount: st.unitOfAccount ? atb.denominationId(st.unitOfAccount) : ZERO,
     openedFrom: atb.toUnix(st.openedFrom),
     authorizationHash: st.authorization ? atb.utf8Hash(st.authorization.document) : ZERO,
@@ -119,7 +120,7 @@ function closeInput(vc, streamId, unit, overrides = {}) {
     revises: vc.revises,
     unitVersion: unit.version,
     boundaryHash: bytes32Of(unit.boundaryHash),
-    policyId: atb.policyId(POLICY),
+    policyId: vc.document ? vc.document.stream.policyId : atb.policyId(POLICY),
     journalRoot: vc.journalRoot,
     postingCount: vc.postingCount,
     trialBalanceRoot: vc.trialBalanceRoot,
@@ -210,4 +211,4 @@ async function replayCase(name, env) {
   return { j, v, streamId, chartId, closes };
 }
 
-module.exports = { ZERO, CHART, POLICY, IDS, LOADED_CHART, vector, journal, chartAccounts, deployAll, deployATB, registerUnits, bytes32Of, streamInput, postingArg, closeInput, padStreams, replayCase, atb };
+module.exports = { ZERO, CHART, POLICY, POLICIES, IDS, LOADED_CHART, vector, journal, chartAccounts, deployAll, deployATB, registerUnits, bytes32Of, streamInput, postingArg, closeInput, padStreams, replayCase, atb };

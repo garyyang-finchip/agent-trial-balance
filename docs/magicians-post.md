@@ -60,3 +60,28 @@ Feedback welcome.
 ## Sepolia evidence (edit to the first post)
 
 **Sepolia evidence (2026-12-06).** 19 transactions in blocks 12283059 to 12283095, every receipt successful. All five contracts are Sourcify exact matches: `ATBRegistry` `0xB22f272eB616735b0E3399962c97F4060a52Af5C`, `ATBJournal` `0xe601B0263817cFBa4E0011535Ec5C115de9a408F`, and the linked libraries `ATBRegistryLogic` `0xFdf6B1084e5CA784df3119B1B47f3e0E5Bbf62ec`, `ATBJournalPosting` `0x6Bd0189EF0a5DAdb9ee27e1f89d38C104aAc79b1`, `ATBJournalSealing` `0x093C4bf299A3C1E41A4Ee78C550162dF8058b3dc`. A Self stream for Unit 32 on the live ERC-8454 Unit Registry carries the six postings of acceptance case 1. The registry sealed period 1 through the journal and recorded a close whose journal, trial balance and quantity roots are identical to the published vector (close hash `0xdcf633f4…7f20`; net result -20.00, operating cash flow +50.00, non-cash support 90.00, net assets 120.00). A second key recorded a recomputation review, and the close was published as an ERC-8454 extension assertion (kind 4, content hash = close hash). Code deposit on Sepolia costs about 1,550 gas per byte at present, so the contracts delegate their logic to linked libraries to keep each deployment under the 2^24 per-transaction limit; interfaces and commitments are unchanged. Record: `deployments/sepolia.json` and `docs/sepolia-evidence.md` in the repository.
+
+---
+
+## Revision 1: reply to the review (posts 3 and 5)
+
+@MconnectDAO the five points are now in the text (PR #2323 updated, repository updated). Contracts and interface identifiers are unchanged; the changes land in the close document, the policy and the reader rules.
+
+**1. Lot tables for disposals** (new Section 5.6; Sections 4.4, 11)
+The close document carries a lot table and `lotTableRoot`, committed through `documentHash` and therefore through `closeHash`, so the cost relieved and the gain or loss of every disposal can be rebuilt from the published close alone. The policy names the lot method (`fifo`, `average`, `specific-id`) and the lot-measured accounts. Quantity without a lot record is relieved first and is a measurement gap, never zero, and each lot-measured account must tie to the closing cost of its lots. One difference from the suggestion: the table covers every lot-measured holding with a balance, not only the series with a disposal in the period, because a disposal in period n+1 can only be rebuilt from the lots that period n carried out. The root sits in the document rather than in `CloseInput`: the commitment is the same, the interfaces do not change, and the on-chain journal is not asked to apply a measurement method.
+
+**2. Mandatory flags** (Sections 6.1, 4.4, 5.4, 12)
+`restricted` and `custody` are mandatory for every chart and are listed with `cash-scope` in the policy's `flagsApplied`; `capacity` stays optional. What a reader does when a flag is missing: note (a) is reported as not determinable and listed in a new note (f), disclosure gaps, and the freely usable funds and runway indicators are withheld. An unflagged asset is never presented as free.
+
+**3. Affected close and the next period** (Sections 5.5, 4.4, Rationale)
+No hard block; the registry already accepted the next period. Finality is reported by readers from the published versions and their `closedAt`: superseded, final, provisional within the policy's `reissueGraceDays`, overdue after. Two details. The reader walks the whole `prevCloseHash` chain, because `isAffected` compares with the previous period only: a close that carries from an affected close is not itself affected, but it is not final either. And there is no stored `hasAffectedPredecessor` field, because a field written at close time cannot reflect revisions published later.
+
+**4. Verified or declared authorization** (Sections 4.2, 7.3)
+Every close document states `kind`, `verified` and `basis` (`verified-onchain`, `declared` or `observer`), and readers check them against `streamOf`. Both paths stay; a proof-based check of Unit Definition authorities is left to a later profile.
+
+**5. Base policy profiles** (Section 4.4, Rationale, Security)
+Three named base profiles: USD accrual FIFO, USD accrual moving average, USD settled FIFO. Every policy declares `base`, `derived` (its base and a list of deviations) or `custom`, and readers report comparability on that basis; a policy that claims `base` without matching a published `policyId` is reported as custom.
+
+**Samples for testing.** New vectors: 4d and 4e (the same sale of 1.5 ETH out of two lots: gain 550 under FIFO, 450 under moving average) and 5b (March closed while February is affected; provisional, then overdue, then final after re-issue). `node tools/resolve.js assets/erc-8548/vectors/cases/<case>.journal.json [--at <time>]` prints the lot table, the disposals, the tie-out and the status of every close at a given time. Results against your own series are welcome.
+
+**Sepolia evidence (2026-12-11).** On the same contracts, a new Unit 33 with two Self streams under the FIFO base profile. Stream 3 replays case 4d: its close `0x2b85b779…2707` commits to the lot table with root `0xd1823666…2539`, identical to the vector (cost relieved 1,700, gain 550, account 1400 tied to its lots), and is published as an ERC-8454 extension assertion. Stream 4 replays case 5b: March v1 was accepted while February was affected; `isAffected(March v1)` was false at its own close and became true after February v2; with the recorded `closedAt` values the reader reports February v1 and March v1 provisional until re-issue and every latest version final after March v2. 26 transactions; record in `deployments/sepolia-r1.json` and `docs/sepolia-evidence.md`.

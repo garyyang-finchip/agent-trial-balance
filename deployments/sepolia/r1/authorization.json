@@ -1,0 +1,15 @@
+{
+  "atb": "1.0",
+  "kind": "reporting-authorization",
+  "unit": {
+    "registry": "0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8",
+    "unitId": 33,
+    "version": 1,
+    "boundaryHash": "0x0faf5971b90a7033de175b9ba71daa96b075eede94c0171e43aea4e5334a8a15"
+  },
+  "authorizationKind": "definition-controller",
+  "issuer": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+  "grantedBy": "Unit Definition version 1, authorities: financial-reporting",
+  "scope": "All rights and obligations of the Unit Definition version 1.",
+  "validFrom": "2026-01-01T00:00:00Z"
+}

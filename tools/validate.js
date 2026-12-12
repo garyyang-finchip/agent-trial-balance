@@ -23,22 +23,27 @@ const validate = (id, doc, label) => {
 };
 
 let ok = true;
-const chart = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-chart-v1.json'), 'utf8'));
-const policy = JSON.parse(fs.readFileSync(path.join(ASSETS, 'profiles', 'base-policy-usd-accrual.json'), 'utf8'));
+const { chart, policies } = atb.loadProfiles(path.join(ASSETS, 'profiles'));
 ok = validate('chart.schema.json', chart, 'base-chart-v1.json') && ok;
-ok = validate('accounting-policy.schema.json', policy, 'base-policy-usd-accrual.json') && ok;
 const loaded = atb.loadChart(chart);
-const cashScope = new Set(policy.cashScope.accounts);
-for (const a of loaded.accounts) {
-  const flagged = (a.flags & atb.FLAG['cash-scope']) !== 0;
-  if (flagged !== cashScope.has(a.code)) { console.error(`cash scope of ${a.code} differs between chart flags and policy`); ok = false; }
+for (const policy of policies.values()) {
+  ok = validate('accounting-policy.schema.json', policy, policy.id) && ok;
+  const cashScope = new Set(policy.cashScope.accounts);
+  for (const a of loaded.accounts) {
+    const flagged = (a.flags & atb.FLAG['cash-scope']) !== 0;
+    if (flagged !== cashScope.has(a.code)) { console.error(`${policy.id}: cash scope of ${a.code} differs between chart flags and policy`); ok = false; }
+  }
+  for (const code of policy.lots.accounts) {
+    const a = loaded.byCode.get(code);
+    if (!a || a.class !== atb.CLASS.asset || (a.flags & atb.FLAG['cash-scope'])) { console.error(`${policy.id}: lot account ${code} must be an asset outside the cash scope`); ok = false; }
+  }
 }
 const casesDir = path.join(ASSETS, 'vectors', 'cases');
 let closes = 0;
 for (const f of fs.readdirSync(casesDir).filter((x) => x.endsWith('.journal.json')).sort()) {
   const journal = JSON.parse(fs.readFileSync(path.join(casesDir, f), 'utf8'));
   ok = validate('journal.schema.json', journal, f) && ok;
-  const res = atb.resolveJournal(journal, { chart, policy });
+  const res = atb.resolveJournal(journal, { chart, policy: atb.policyOf(journal, policies) });
   if (res.violations.length) { console.error(`${f}: posting rule violations`, JSON.stringify(res.violations)); ok = false; }
   for (const c of res.closes) {
     const doc = JSON.parse(JSON.stringify(c.document, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
@@ -56,4 +61,4 @@ if (fs.existsSync(examplesDir)) {
   }
 }
 if (!ok) process.exit(1);
-console.log(`validate: OK (profiles, journals, ${closes} close documents)`);
+console.log(`validate: OK (chart, ${policies.size} policies, journals, ${closes} close documents)`);

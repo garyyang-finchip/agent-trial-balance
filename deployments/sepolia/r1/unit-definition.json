@@ -1,0 +1,39 @@
+{
+  "auf": "1.0",
+  "kind": "unit-definition",
+  "unit": {
+    "name": "ATB revision 1 evidence agent",
+    "summary": "One running agent with one settlement wallet; its books exercise the lot table and the finality rules of the Agent Trial Balance.",
+    "tags": [
+      "agent",
+      "atb-evidence"
+    ]
+  },
+  "elements": [
+    {
+      "kind": "agent",
+      "ref": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "relations": [],
+  "ports": [
+    {
+      "id": "settlement",
+      "direction": "inout",
+      "class": "funds"
+    }
+  ],
+  "authorities": [
+    {
+      "role": "definition-controller",
+      "account": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    },
+    {
+      "role": "financial-reporting",
+      "account": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "validity": {
+    "from": "2026-01-01T00:00:00Z"
+  }
+}
