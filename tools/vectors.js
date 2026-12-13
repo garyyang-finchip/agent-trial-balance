@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { Interface, keccak256, toUtf8Bytes } = require('ethers');
 const atb = require('./lib/atb');
+const { stringifyRows } = require('./lib/json-layout');
 
 const ROOT = path.join(__dirname, '..');
 const ASSETS = path.join(ROOT, 'assets', 'erc-8548');
@@ -190,7 +191,7 @@ function main() {
     checkExpected(journal, res);
     const vec = vectorOf(journal, res);
     const out = path.join(OUT, `${journal.case}.expected.json`);
-    const text = JSON.stringify(vec, null, 2) + '\n';
+    const text = stringifyRows(vec) + '\n';
     if (checkOnly) {
       if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== text) fail(`${out} differs from the computed vector`);
     } else {

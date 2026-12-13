@@ -88,3 +88,5 @@ A second review on the Magicians thread (topic 30650, post 7) asked two question
 | What readers rely on | `authorizationVerified` from `closeOf`, not from `streamOf`; a lapsed close is read as declared; for declared kinds the close's issuer is compared with the issuer named in the authorization record, whose validity window bounds a declared authorization | 4.2, 7.3, Security |
 
 The `Close` struct gains one field; function signatures and interface identifiers are unchanged. The contracts were redeployed on Sepolia for this revision (run of 2026-12-13 in `docs/sepolia-evidence.md`). New acceptance case 6 runs the sequence verified, revoked, granted again, rotated to an unapproved key.
+
+The expected vectors are written one row per line (`tools/lib/json-layout.js`): an object or array whose members are all scalars, or that fits in 120 columns, stays on one line. Their content is unchanged. With case 6 the pretty-printed vectors took the filing PR above the 20,000-line limit of GitHub's diff API, which the ethereum/ERCs CodeSpell job uses to list the changed files; the row layout brings the vectors from 22,528 to 7,907 lines.
