@@ -174,19 +174,24 @@ async function replayCase(name, env) {
   }
   const paddingBoundary = unitId === 1 ? boundary : padding;
   await padStreams(registry, auf, issuer, Number(v.streamId), paddingBoundary);
-  const input = streamInput(j, { auf: await auf.getAddress(), journal: await journalC.getAddress() });
-  await registry.connect(issuer).openStream(input);
+  const aufAddr = await auf.getAddress();
+  const delegated = j.stream.authorization && j.stream.authorization.kind === 'delegated-by-controller';
+  // the controller (issuer signer) grants a delegate, who opens and runs a delegated stream
+  let actor = delegated ? env.delegate : issuer;
+  if (delegated) await registry.connect(issuer).grantReporting(aufAddr, unitId, actor.address, true);
+  const input = streamInput(j, { auf: aufAddr, journal: await journalC.getAddress() });
+  await registry.connect(actor).openStream(input);
   const streamId = BigInt(v.streamId);
   if ((await registry.streamCount()) !== streamId) throw new Error(`stream id mismatch for ${name}`);
   const chartId = await journalC.registerChart.staticCall(chartAccounts());
   await journalC.registerChart(chartAccounts());
-  await journalC.connect(issuer).initStream(streamId, chartId);
+  await journalC.connect(actor).initStream(streamId, chartId);
 
   let posted = 0;
   const postUpTo = async (n) => {
     for (; posted < n; posted++) {
       const vp = v.postings[posted];
-      const tx = await journalC.connect(issuer).post(streamId, postingArg(vp));
+      const tx = await journalC.connect(actor).post(streamId, postingArg(vp));
       const rc = await tx.wait();
       const ev = rc.logs.map((l) => { try { return journalC.interface.parseLog(l); } catch { return null; } }).find((e) => e && e.name === 'Posted');
       if (ev.args.postingHash !== vp.postingHash) throw new Error(`posting hash mismatch at ${vp.ref}: ${ev.args.postingHash} vs ${vp.postingHash}`);
@@ -195,16 +200,26 @@ async function replayCase(name, env) {
   const closes = [];
   let vi = 0;
   for (const spec of j.closes) {
+    if (spec.authorizationEvent) {
+      // Section 4.2: the events of case 6, played with the signers of the test environment
+      if (spec.authorizationEvent === 'revoke-delegation') await registry.connect(issuer).grantReporting(aufAddr, unitId, actor.address, false);
+      else if (spec.authorizationEvent === 'grant-delegation') await registry.connect(issuer).grantReporting(aufAddr, unitId, actor.address, true);
+      else if (spec.authorizationEvent === 'rotate-issuer') {
+        await registry.connect(actor).setIssuer(streamId, env.other.address);
+        actor = env.other;
+      } else throw new Error(`unknown authorization event ${spec.authorizationEvent}`);
+      continue;
+    }
     if (spec.openRevision) {
       await postUpTo(spec.cutoff ?? posted);
-      await journalC.connect(issuer).openRevision(streamId, spec.openRevision);
+      await journalC.connect(actor).openRevision(streamId, spec.openRevision);
       continue;
     }
     const vc = v.closes[vi++];
     await postUpTo(vc.cutoff);
     const ci = closeInput(vc, streamId, j.stream.unit);
-    const closeHash = await registry.connect(issuer).closePeriod.staticCall(ci);
-    await registry.connect(issuer).closePeriod(ci);
+    const closeHash = await registry.connect(actor).closePeriod.staticCall(ci);
+    await registry.connect(actor).closePeriod(ci);
     const seal = await journalC.sealOf(streamId, vc.periodIndex); // the seal as it stands right after this close
     closes.push({ vc, ci, closeHash, seal });
   }

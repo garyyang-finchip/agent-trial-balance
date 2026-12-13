@@ -96,3 +96,16 @@ The facts of case 5 with a different order: March v1 is closed on 2 April from F
 On chain, `isAffected(March v1)` is false until February v2 exists, because it compares with the previous period only; the reader walks the chain of `prevCloseHash` and sees the affected February v1 behind it.
 
 The authorization rules are exercised in `test/registry.test.js`: a Definition Controller without an authorization record cannot open a Self stream; a non-controller with an external document opens a Self stream that is recorded as declared, not verified; a frozen Unit reports under a declared authorization; observers never carry an authorization. The replay identity is exercised in `test/vectors.test.js`: the same public journals produce the same five close hashes on chain and off chain.
+
+## Case 6: a delegation that lapses and returns
+
+A reporting agent opens a Self stream under a delegation of the Definition Controller (kind 2); opening balance 300 USDC, inference of 20 paid each month.
+
+| Step | Close | `authorizationVerified` in the close | Document basis |
+|---|---|---|---|
+| delegation in force | August | true | `verified-onchain` |
+| controller revokes the delegation | September (accepted) | false | `lapsed` |
+| controller grants it again | October | true | `verified-onchain` |
+| issuer rotates the stream to a key the controller never approved | November (accepted) | false | `lapsed` |
+
+The stream's own `authorizationVerified`, the result at opening, stays true. Readers take the flag of each close from `closeOf` and present lapsed closes as declared. The same sequence is exercised for kind 1 by changing the Unit's controller in `test/registry.test.js`.

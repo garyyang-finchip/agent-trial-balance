@@ -1,6 +1,6 @@
 # Sepolia evidence
 
-Two runs on the same contracts: the first on 2026-12-06 (below), and the revision-1 run on 2026-12-11 (last section).
+Three runs: the first on 2026-12-06 (below) and the revision-1 run on 2026-12-11, both on the contracts deployed on 2026-12-06, and the revision-2 run on 2026-12-13 on a new deployment (last section).
 
 ## Run of 2026-12-06
 
@@ -60,3 +60,37 @@ The same registry and journal, unchanged, and a new ERC-8454 Unit for the purpos
 All on-chain fields of the seven closes (document hash, roots, totals, succession) equal the reader's values; `latestClose` and `isAffected` at block 12317654 match the reader's view.
 
 Stream 2 of the registry was opened by another issuer between the two runs. The first `openStream` of this run therefore received stream id 3, and the `initStream` signed for stream 2 reverted (recorded in the transaction list); the run continued on stream 3.
+
+## Revision 2 run (2026-12-13)
+
+Revision 2 adds `authorizationVerified` to the `Close` record, so the contracts were deployed again. All five are Sourcify exact matches (creation and runtime bytecode), compiled from `assets/erc-8548/contracts/`.
+
+| Contract | Address |
+|---|---|
+| `ATBRegistryLogic` (library) | `0xA97dd5D063f6063b3c60150e2F9B2a7093130A64` |
+| `ATBJournalPosting` (library) | `0x2AD192EB9bB7832C138F63147BaaBCFa308324Ea` |
+| `ATBJournalSealing` (library) | `0x39cB8C25587c76841e54056F10bFFE50d87BeC60` |
+| `ATBRegistry` | `0x4efC46859381ec45f70Bc81708673Ea765Ab5510` |
+| `ATBJournal` | `0x553744215FCDdC9087a1022d5AbA0f5048e99C2F` |
+
+The run reuses Unit 33 of the revision-1 run (Definition Controller = deployer) and replays acceptance case 6 on stream 1 under kind 2 (`DelegatedByController`), base profile `atb:policy:base-usd-accrual-fifo@1`. The controller granted reporting to the reviewer key `0xbdC3298cc3bF3612d475535688eA79C8f4670A02`, which opened the stream (verified at opening) with the authorization of `deployments/sepolia/r2/authorization.json` (hash `0x220e4233...fb96`). 24 transactions in blocks 12328105 to 12328154, 94.8 M gas; the full record is `deployments/sepolia-r2.json` and the close documents are in `deployments/sepolia/r2/`.
+
+| Period | Before the close | Issuer of the close | `authorizationVerified` | Basis in the document | Account 1000 closing |
+|---|---|---|---|---|---|
+| 1 (Aug 2026) | delegation granted | reviewer | true | `verified-onchain` | 280.00 |
+| 2 (Sep 2026) | `grantReporting(..., false)` by the controller | reviewer | false | `lapsed` | 260.00 |
+| 3 (Oct 2026) | `grantReporting(..., true)` by the controller | reviewer | true | `verified-onchain` | 240.00 |
+| 4 (Nov 2026) | `setIssuer(1, 0x45193F25...d3E5)` by the reviewer | `0x45193F25d1a88F6670a6F9e7AEc840c05715d3E5` | false | `lapsed` | 220.00 |
+
+1. **Per-close re-check.** `closePeriod` evaluated the authorization against the account recording each close and stored the result in the close. The flags read back with `closeOf` are true, false, true, false, the values of the vector of case 6, and each equals the basis that the close document commits to through its document hash.
+2. **Liveness.** The lapsed authorization did not stop the stream: the postings and closes of periods 2 and 4 were accepted, and each close records that the authorization was not held.
+3. **Rotation does not carry the authorization.** After `setIssuer`, the stream record names the new issuer and still shows `authorizationVerified = true`, the result at opening; the close of period 4 records false because the controller never approved the new key. A reader takes the flag from `closeOf`, not from `streamOf`.
+4. **Commitments.** All on-chain fields of the four closes (document hash, roots, totals, succession) equal the reader's values; the trial balance and quantity roots equal the vector of case 6 (journal roots and close hashes differ because the stream id and the Unit differ).
+
+Read back at block 12328154: `latestClose(1, p)` = the close hash for p = 1 to 4, `isAffected` = false for all four, `closingOf(1, 4, 1000)` = 22000 (220.00), `isReportingDelegate(Unit 33, reviewer)` = true.
+
+```
+node -e "const a=require('./tools/lib/atb');console.log(a.canonicalHash(require('./deployments/sepolia/r2/authorization.json')));for(const p of [1,2,3,4]){const d=require('./deployments/sepolia/r2/case-6-delegation-lapses.close-'+p+'-v1.json');console.log(p,d.authorization.basis,a.canonicalHash(d))}"
+```
+
+The first `registerChart` was sent with too low a gas limit and ran out of gas; it was sent again at the next nonce with the limit of the run of 2026-12-06, and the remaining transactions were signed again from there. Both are listed in the record. A third key, `0x45193F25d1a88F6670a6F9e7AEc840c05715d3E5`, was generated for this run only and stands for the rotated issuer.

@@ -85,6 +85,10 @@ function checkExpected(journal, res) {
     }
     if (x.measurementGaps !== undefined) eq(`${journal.case} gaps`, c.statements.notes.measurementGaps.length, x.measurementGaps);
     if (x.indicators) for (const [k, want] of Object.entries(x.indicators)) eq(`${journal.case} indicators.${k}`, c.statements.indicators[k], want);
+    if (x.authorization) {
+      eq(`${journal.case} authorization verified`, c.document.authorization.verified, x.authorization.verified);
+      eq(`${journal.case} authorization basis`, c.document.authorization.basis, x.authorization.basis);
+    }
     if (x.lots) {
       const lt = c.document.lotTable;
       eq(`${journal.case} lot method`, lt.method, x.lots.method);
@@ -160,6 +164,7 @@ function vectorOf(journal, res) {
       affected: c.affected,
       closedAt: c.closedAt ?? null,
       lotTableRoot: c.lots.root,
+      authorizationVerified: c.document.authorization.verified,
       trialBalance: c.tables.rows.filter((r) => r.opening || r.debit || r.credit || r.closing).map((r) => ({ account: r.code, opening: r.opening, debit: r.debit, credit: r.credit, closing: r.closing })),
       quantityRegister: c.document.quantityRegister,
       lotTable: c.document.lotTable,

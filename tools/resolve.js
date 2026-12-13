@@ -31,7 +31,7 @@ if (args.includes('--json')) {
 console.log(`${journal.case || file}: stream ${res.streamId}, chart ${res.chart.id} (${res.chart.chartId.slice(0, 10)}...), policy ${policy.id}`);
 const cmp = atb.comparabilityOf(policy, baseIds);
 console.log(`policy comparability: ${cmp.kind === 'base' ? `base profile ${cmp.profile}` : cmp.kind === 'derived' ? `derived from ${cmp.profile} with ${cmp.deviations} deviation(s)` : 'custom (no base profile)'}`);
-console.log(`reporting authorization: ${res.authorization.kind}, ${res.authorization.basis}`);
+console.log(`reporting authorization at opening: ${res.authorization.kind}, ${res.authorization.basis}`);
 const dec = res.ctx.decimals;
 for (const c of res.closes) {
   const d = c.document;
@@ -55,6 +55,7 @@ for (const c of res.closes) {
   if (d.notes.measurementGaps.length) console.log(`  measurement gaps: ${d.notes.measurementGaps.map((g) => g.posting).join(', ')}`);
   if (d.notes.consolidation && d.notes.consolidation.reconciliation && d.notes.consolidation.reconciliation.unmatched && d.notes.consolidation.reconciliation.unmatched.length) console.log(`  UNMATCHED intra-group: ${JSON.stringify(d.notes.consolidation.reconciliation.unmatched)}`);
   if (d.openingBridge && d.openingBridge.length) console.log(`  opening bridge: ${JSON.stringify(d.openingBridge)}`);
+  console.log(`  authorization at this close: ${d.authorization.basis}${d.authorization.basis === 'lapsed' ? ' (the issuer no longer held the authorization; read as declared)' : ''}`);
   if (d.notes.disclosureGaps.length) console.log(`  disclosure gaps: ${JSON.stringify(d.notes.disclosureGaps)}`);
   if (d.lotTable.rows.length) {
     console.log(`  lot table (${d.lotTable.method}), root ${d.roots.lotTableRoot}:`);

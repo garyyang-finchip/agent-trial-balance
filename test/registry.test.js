@@ -233,3 +233,64 @@ describe('ATBRegistry: closes, succession and revisions (commit-only stream)', f
     await close(1);
   });
 });
+
+describe('ATBRegistry: authorization re-checked at every close (Section 4.2)', function () {
+  // A commit-only stream on the periods of case 5; closes 0, 1 and 4 of the vector are periods 1, 2 and 3.
+  async function openStream(kind, opener) {
+    const env = await deployAll();
+    const B5 = atb.utf8Hash('unit:agent-r');
+    await registerUnits(env.auf, env.issuer, 1, B5, env.issuer.address);
+    const auf = await env.auf.getAddress();
+    if (kind === 'delegated-by-controller') await env.registry.connect(env.issuer).grantReporting(auf, 1, env[opener].address, true);
+    const input = streamInput(J5, { auf, authorizationKind: atb.AUTHORIZATION[kind] });
+    input.unit.unitId = 1;
+    await env.registry.connect(env[opener]).openStream(input);
+    const unit = { ...J5.stream.unit, unitId: 1 };
+    const latest = new Map();
+    const close = async (i, signer) => {
+      const vc = V5.closes[i];
+      const prev = vc.periodIndex === 1 ? ZERO : latest.get(vc.periodIndex - 1);
+      const input2 = closeInput(vc, 1n, unit, { prevCloseHash: prev, revises: ZERO });
+      const hash = await env.registry.connect(signer).closePeriod.staticCall(input2);
+      await env.registry.connect(signer).closePeriod(input2);
+      latest.set(vc.periodIndex, hash);
+      return (await env.registry.closeOf(hash)).authorizationVerified;
+    };
+    return { env, auf, close };
+  }
+
+  it('kind 1: a close recorded while the issuer is not the controller is accepted and recorded as not verified', async function () {
+    const { env, close } = await openStream('definition-controller', 'issuer');
+    expect(await close(0, env.issuer)).to.equal(true);
+    await env.auf.connect(env.issuer).setController(1, env.other.address);
+    expect(await close(1, env.issuer)).to.equal(false);
+    expect((await env.registry.streamOf(1)).authorizationVerified).to.equal(true); // the opening record is unchanged
+    await env.auf.connect(env.other).setController(1, env.issuer.address);
+    expect(await close(4, env.issuer)).to.equal(true);
+  });
+
+  it('kind 2: revoking the delegation makes the next close unverified, granting it again restores it', async function () {
+    const { env, auf, close } = await openStream('delegated-by-controller', 'delegate');
+    expect(await close(0, env.delegate)).to.equal(true);
+    await env.registry.connect(env.issuer).grantReporting(auf, 1, env.delegate.address, false);
+    expect(await close(1, env.delegate)).to.equal(false);
+    await env.registry.connect(env.issuer).grantReporting(auf, 1, env.delegate.address, true);
+    expect(await close(4, env.delegate)).to.equal(true);
+  });
+
+  it('setIssuer: a close by a new issuer the controller never approved is recorded as not verified', async function () {
+    const { env, auf, close } = await openStream('delegated-by-controller', 'delegate');
+    expect(await close(0, env.delegate)).to.equal(true);
+    await env.registry.connect(env.delegate).setIssuer(1, env.other.address);
+    expect(await close(1, env.other)).to.equal(false);
+    await env.registry.connect(env.issuer).grantReporting(auf, 1, env.other.address, true);
+    expect(await close(4, env.other)).to.equal(true);
+  });
+
+  it('declared kinds are never recorded as verified', async function () {
+    for (const kind of ['unit-definition-authority', 'external-document']) {
+      const { env, close } = await openStream(kind, 'other');
+      expect(await close(0, env.other)).to.equal(false);
+    }
+  });
+});

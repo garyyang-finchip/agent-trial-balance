@@ -32,6 +32,7 @@ describe('Tier A == Tier B: vector replay', function () {
         expect(stored.prevCloseHash).to.equal(vc.prevCloseHash);
         expect(stored.revises).to.equal(vc.revises);
         expect(stored.documentHash).to.equal(vc.documentHash);
+        expect(stored.authorizationVerified).to.equal(vc.authorizationVerified);
       }
       // after the whole sequence, the affected flags match the resolver's view
       for (const { vc, closeHash } of closes) {

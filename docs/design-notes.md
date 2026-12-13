@@ -76,3 +76,15 @@ The first substantive review on the Magicians thread (topic 30650, posts 3 and 5
 | Policy choice | Three named base profiles (USD accrual FIFO, USD accrual moving average, USD settled FIFO); every policy declares `base`, `derived` (with base and deviations) or `custom`; readers report comparability; a self-declared base that matches no published `policyId` is custom | 4.4, Rationale, Security |
 
 New acceptance cases: 4d and 4e (the same partial disposal under FIFO and moving average) and 5b (a period closed while an earlier one is affected, with the status timeline). Cases 4 and 4b now carry structured lot records; case 5 carries close times and a status timeline.
+
+## Revision 2: authorization after opening
+
+A second review on the Magicians thread (topic 30650, post 7) asked two questions about the trust model after a stream is opened: `setIssuer` handed a stream to any account while the stream stayed "verified", and a revoked delegation (`grantReporting(..., false)`) did not affect later closes. Both were confirmed against the code.
+
+| Question | Decision | ERC sections |
+|---|---|---|
+| Rotation to an account the controller never approved | Rotation stays possible (key loss must not end a stream), but it does not carry the authorization over: kinds 1 and 2 are re-checked at every close against the account recording it, and the result is stored in the close as `authorizationVerified`; the stream's own flag remains the result at opening | 4.1, 4.2, 9.1 |
+| Revocation of a delegation, change of controller | Covered by the same check: the next close is accepted and recorded as not verified (`lapsed` in the document); a new grant makes later closes verified again; nothing is rejected, for the liveness reason of revision 1 | 4.2, Rationale |
+| What readers rely on | `authorizationVerified` from `closeOf`, not from `streamOf`; a lapsed close is read as declared; for declared kinds the close's issuer is compared with the issuer named in the authorization record, whose validity window bounds a declared authorization | 4.2, 7.3, Security |
+
+The `Close` struct gains one field; function signatures and interface identifiers are unchanged. The contracts were redeployed on Sepolia for this revision (run of 2026-12-13 in `docs/sepolia-evidence.md`). New acceptance case 6 runs the sequence verified, revoked, granted again, rotated to an unapproved key.

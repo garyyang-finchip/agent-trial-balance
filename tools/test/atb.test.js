@@ -211,3 +211,19 @@ test('base profiles: comparability is reported as base, derived with deviations,
   // a policy that calls itself base but is not one of the published profiles is not reported as base
   assert.equal(atb.comparabilityOf({ ...policy, id: 'x:test:policy:fake@1', rounding: 'up' }, baseIds).kind, 'custom');
 });
+
+// ---------------------------------------------------------------------------------------------------
+// revision 2: the authorization is re-checked at every close
+// ---------------------------------------------------------------------------------------------------
+
+test('authorization at every close: revocation and rotation give lapsed closes, a new grant restores verification', () => {
+  const res = atb.resolveJournal(journalOf('case-6-delegation-lapses'), { chart, policy });
+  assert.equal(res.violations.length, 0);
+  assert.deepEqual(res.closes.map((c) => c.document.authorization.basis), ['verified-onchain', 'lapsed', 'verified-onchain', 'lapsed']);
+  assert.deepEqual(res.closes.map((c) => c.document.authorization.verified), [true, false, true, false]);
+  assert.equal(res.authorization.basis, 'verified-onchain'); // as recorded at opening
+  // a declared kind never becomes lapsed: it was never verified
+  const j = journalOf('case-6-delegation-lapses');
+  j.stream.authorization.kind = 'external-document';
+  assert.deepEqual(atb.resolveJournal(j, { chart, policy }).closes.map((c) => c.document.authorization.basis), ['declared', 'declared', 'declared', 'declared']);
+});

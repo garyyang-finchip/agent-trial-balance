@@ -993,16 +993,17 @@ function resolveJournal(journal, { chart: chartDoc, policy }) {
   const violations = [];
   const missingFlags = REQUIRED_FLAGS.filter((f) => !(policy.flagsApplied || []).includes(f));
   if (missingFlags.length) violations.push({ policy: policy.id, errors: [`PolicyFlagsIncomplete:${missingFlags.join(',')}`] });
-  // reporting authorization as the registry records it (Section 4.2): verified on chain for kinds 1 and 2 only
+  // reporting authorization as the registry records it (Section 4.2): kinds 1 and 2 are verified at opening and
+  // re-checked at every close; a close whose issuer no longer holds the authorization is `lapsed`
   const authKind = st.authorization ? AUTHORIZATION[st.authorization.kind] : AUTHORIZATION.none;
-  const authorization = st.authorization
-    ? {
-        kind: st.authorization.kind,
-        verified: authKind === AUTHORIZATION['definition-controller'] || authKind === AUTHORIZATION['delegated-by-controller'],
-        document: st.authorization.document,
-      }
-    : { kind: 'none', verified: false, document: null };
-  authorization.basis = authorization.verified ? 'verified-onchain' : st.basis === 'observer' && !st.authorization ? 'observer' : 'declared';
+  const checkable = authKind === AUTHORIZATION['definition-controller'] || authKind === AUTHORIZATION['delegated-by-controller'];
+  const authorizationAt = (heldNow) => {
+    if (!st.authorization) return { kind: 'none', verified: false, basis: st.basis === 'observer' ? 'observer' : 'declared', document: null };
+    const verified = checkable && heldNow;
+    return { kind: st.authorization.kind, verified, basis: verified ? 'verified-onchain' : checkable ? 'lapsed' : 'declared', document: st.authorization.document };
+  };
+  const authorization = authorizationAt(true); // as recorded at opening
+  let heldNow = true; // changed by authorization events in the close sequence (revocation, grant, rotation, change of controller)
   // posting-time checks follow the sequence of postings and closes: a close spec says how many postings precede it
   const closes = [];
   let posted = 0;
@@ -1021,6 +1022,10 @@ function resolveJournal(journal, { chart: chartDoc, policy }) {
     }
   };
   for (const spec of journal.closes || []) {
+    if (spec.authorizationEvent) {
+      heldNow = !!spec.authorized;
+      continue;
+    }
     if (spec.openRevision) {
       postUpTo(spec.cutoff ?? posted);
       state.revision = spec.openRevision;
@@ -1088,7 +1093,7 @@ function resolveJournal(journal, { chart: chartDoc, policy }) {
       notes: { ...statements.notes, coverage: spec.coverage || st.coverage || null, consolidation: spec.consolidation ? { ...spec.consolidation, reconciliation: statements.consolidation } : statements.consolidation },
       lotTable: { method: lots.method, accounts: lots.accounts, rows: lots.rows, disposals: lots.disposals, tieOut: lots.tieOut },
       indicators: statements.indicators,
-      authorization,
+      authorization: authorizationAt(heldNow),
     };
     if (prevClose && isRevision === false && prior === null && periodIndex > 1) {
       // nothing extra; the opening bridge is only reported on revisions

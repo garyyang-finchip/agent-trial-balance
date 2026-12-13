@@ -1,0 +1,383 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "run": "revision 2 (authorization re-checked at every close)",
+  "date": "2026-12-13",
+  "deployer": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+  "contracts": {
+    "ATBRegistryLogic": "0xA97dd5D063f6063b3c60150e2F9B2a7093130A64",
+    "ATBJournalPosting": "0x2AD192EB9bB7832C138F63147BaaBCFa308324Ea",
+    "ATBJournalSealing": "0x39cB8C25587c76841e54056F10bFFE50d87BeC60",
+    "ATBRegistry": "0x4efC46859381ec45f70Bc81708673Ea765Ab5510",
+    "ATBJournal": "0x553744215FCDdC9087a1022d5AbA0f5048e99C2F",
+    "sourcify": "exact_match (creation and runtime) for all five",
+    "compiledFrom": "assets/erc-8548/contracts/",
+    "note": "new deployment: the Close record gains authorizationVerified"
+  },
+  "erc8454": {
+    "unitRegistry": "0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8",
+    "assertionRegistry": "0xC4f30AfAFFC9E5a7bDEd58c411B87ABe3FBbEd00"
+  },
+  "unit": {
+    "unitId": 33,
+    "version": 1,
+    "boundaryHash": "0x0faf5971b90a7033de175b9ba71daa96b075eede94c0171e43aea4e5334a8a15",
+    "definition": "deployments/sepolia/r1/unit-definition.json",
+    "controller": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+    "note": "the Unit of the revision-1 run, reused"
+  },
+  "authorization": {
+    "kind": "delegated-by-controller",
+    "delegate": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+    "grantedBy": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+    "authorizationHash": "0x220e4233d66ced92a826a767ed693e245d798ff57a2843e6e41e445fcac9fb96",
+    "document": "deployments/sepolia/r2/authorization.json",
+    "verifiedAtOpening": true
+  },
+  "stream": {
+    "streamId": 1,
+    "case": "case-6-delegation-lapses",
+    "policy": "atb:policy:base-usd-accrual-fifo@1",
+    "policyId": "0xd1c09c9f3e560686fa1340d4237be2e74e86a340c63a0a0d865817561ef3dcf9",
+    "chartId": "0x6d5bb82f9c9858164fb30ebbd9cfd24fab67b67824bf4a31e8f611d2132fdf5e",
+    "openedBy": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+    "issuerAtReadBlock": "0x45193F25d1a88F6670a6F9e7AEc840c05715d3E5",
+    "periodCount": 4,
+    "postingHashes": [
+      {
+        "ref": "c6-p0",
+        "postingHash": "0x5cd6f97784f2978dd0c5fa658a1b09817d79424f13bd22f3c894fa18f93ef315"
+      },
+      {
+        "ref": "c6-p1",
+        "postingHash": "0x9e8fefe1cf59132e4eb389d9a700f22a7c86fc1173839c3e6b1332c288bfcd68"
+      },
+      {
+        "ref": "c6-p2",
+        "postingHash": "0x197e49a1e97b52ef2df2654e1cb121b56e9db278a94f748f039be5aef720f8fc"
+      },
+      {
+        "ref": "c6-p3",
+        "postingHash": "0x1660968627523346dd351f2c05942cebce8203218f89264de9f96e694af2570d"
+      },
+      {
+        "ref": "c6-p4",
+        "postingHash": "0x3f944b744cb26264823bd7a90559a5932d79592b662296f5b3ab522d221e4764"
+      }
+    ]
+  },
+  "sequence": [
+    "grantReporting(Unit 33, reviewer, true) by the Definition Controller",
+    "openStream 1 by the reviewer (kind 2, verified at opening), initStream, two postings, close period 1",
+    "grantReporting(Unit 33, reviewer, false): delegation revoked; posting, close period 2",
+    "grantReporting(Unit 33, reviewer, true): delegation restored; posting, close period 3",
+    "setIssuer(1, issuer-b) by the reviewer: issuer rotated to an account the controller never approved; posting, close period 4 by issuer-b"
+  ],
+  "closes": [
+    {
+      "streamId": "1",
+      "case": "case-6-delegation-lapses",
+      "periodIndex": 1,
+      "version": 1,
+      "closeHash": "0x0ff36127fbde47dee38be3f65e91fe1af676986a85414e705a4636b01de3fdd6",
+      "documentHash": "0x0b37bd4179ba51a6c70701247c9f9ef932c0441899dc8a76c55adfa6528ac878",
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "closedAt": 1797153564,
+      "authorizationVerified": true,
+      "basis": "verified-onchain",
+      "prevCloseHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "journalRoot": "0xfe2529af6021af4cf935cc1be9ffb95485e92ef7dbf4d577f6537fdff87b7969",
+      "trialBalanceRoot": "0x5ff6dc19f50da0e21803a7cd13ca0abb26498c2a649d053c08073bf658283940",
+      "quantityRoot": "0x97438214ed05e49aba45e405e55663cda2045d89aa12fe107fce219f2f43ed1f",
+      "totals": "32000 = 32000",
+      "closing1000": "280.00",
+      "tx": "0xbf669ac696e5aa4eb74d86a043af372486afdebfe2af56fc82e10394ebeaa949",
+      "document": "deployments/sepolia/r2/case-6-delegation-lapses.close-1-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    },
+    {
+      "streamId": "1",
+      "case": "case-6-delegation-lapses",
+      "periodIndex": 2,
+      "version": 1,
+      "closeHash": "0x4767d37be31aa004cac681226a0e35724cd7d8deee3425ec163dc5bdcaba65fc",
+      "documentHash": "0x2efc249325d1e1bf91e9acf6adab0bb54d383c55d951aaf4b39cde13d0642f3f",
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "closedAt": 1797153612,
+      "authorizationVerified": false,
+      "basis": "lapsed",
+      "prevCloseHash": "0x0ff36127fbde47dee38be3f65e91fe1af676986a85414e705a4636b01de3fdd6",
+      "journalRoot": "0x197e49a1e97b52ef2df2654e1cb121b56e9db278a94f748f039be5aef720f8fc",
+      "trialBalanceRoot": "0x3165de6519226f353c92fed9c58f661a6786f31657b40dfbaec3d602ff3d3f17",
+      "quantityRoot": "0x5f7656f96c0b7d94641b2fdf7f49ba101f6f1db8e804404a6cd6cc61cf0bc86f",
+      "totals": "2000 = 2000",
+      "closing1000": "260.00",
+      "tx": "0x529dc4a50a1309c5bdea58249aa148b694a71dbd214e18e36e155b47ae6bf38e",
+      "document": "deployments/sepolia/r2/case-6-delegation-lapses.close-2-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    },
+    {
+      "streamId": "1",
+      "case": "case-6-delegation-lapses",
+      "periodIndex": 3,
+      "version": 1,
+      "closeHash": "0x49cb4a3ddf5d12c69bf14878b70a4f2742ee5e785fe208a542c32b5ad6f020f7",
+      "documentHash": "0x4736a9a9d3cb197c7a0930a500c3dc94c98dc4f8e54d4e4727fa3d099d853cb3",
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "closedAt": 1797153648,
+      "authorizationVerified": true,
+      "basis": "verified-onchain",
+      "prevCloseHash": "0x4767d37be31aa004cac681226a0e35724cd7d8deee3425ec163dc5bdcaba65fc",
+      "journalRoot": "0x1660968627523346dd351f2c05942cebce8203218f89264de9f96e694af2570d",
+      "trialBalanceRoot": "0xbc50eff16e91cb3a9bbf53548495d2a0ef0857a04bbd591a795a63ea503fc257",
+      "quantityRoot": "0x0b704ffb7fec3a78e29b6d72e2b47e635ffa589eff5f63a3aad0278fd24a7f11",
+      "totals": "2000 = 2000",
+      "closing1000": "240.00",
+      "tx": "0x73ec410f1cd9988fd676d72af11d2c3fd5d45cf1c428eb63a9a2874d0e7b12d3",
+      "document": "deployments/sepolia/r2/case-6-delegation-lapses.close-3-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    },
+    {
+      "streamId": "1",
+      "case": "case-6-delegation-lapses",
+      "periodIndex": 4,
+      "version": 1,
+      "closeHash": "0x6fcc55f4aa8b3ebfff998667f3c80d80383e457da54ea94d61758fe0fd6769fb",
+      "documentHash": "0x8538dcfbabf1eb2df22c4770f792a1c5093cd4c02b30a62cab96f1d623b449b5",
+      "issuer": "0x45193F25d1a88F6670a6F9e7AEc840c05715d3E5",
+      "closedAt": 1797153684,
+      "authorizationVerified": false,
+      "basis": "lapsed",
+      "prevCloseHash": "0x49cb4a3ddf5d12c69bf14878b70a4f2742ee5e785fe208a542c32b5ad6f020f7",
+      "journalRoot": "0x3f944b744cb26264823bd7a90559a5932d79592b662296f5b3ab522d221e4764",
+      "trialBalanceRoot": "0xf587a57d987d4ac3f8fb25d3e8df4f13de93d224bcc06f8c8eaf535153fc9e74",
+      "quantityRoot": "0x2643b4aa9f072a7cdcd25dca33db32afbc3ed0e42c2bfc21fb9bb51ed206efa5",
+      "totals": "2000 = 2000",
+      "closing1000": "220.00",
+      "tx": "0x020a9328f42ef18981b5c18fed81f3f59d05267930bbecd58ec0ff163cccae8b",
+      "document": "deployments/sepolia/r2/case-6-delegation-lapses.close-4-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    }
+  ],
+  "readBack": {
+    "block": 12328154,
+    "streamOf1": {
+      "issuer": "0x45193F25d1a88F6670a6F9e7AEc840c05715d3E5",
+      "authorizationKind": 2,
+      "authorizationVerified": true,
+      "periodCount": 4
+    },
+    "latestClose": {
+      "1:1": "0x0ff36127fbde47dee38be3f65e91fe1af676986a85414e705a4636b01de3fdd6",
+      "1:2": "0x4767d37be31aa004cac681226a0e35724cd7d8deee3425ec163dc5bdcaba65fc",
+      "1:3": "0x49cb4a3ddf5d12c69bf14878b70a4f2742ee5e785fe208a542c32b5ad6f020f7",
+      "1:4": "0x6fcc55f4aa8b3ebfff998667f3c80d80383e457da54ea94d61758fe0fd6769fb"
+    },
+    "isAffected": {
+      "1:1v1": false,
+      "1:2v1": false,
+      "1:3v1": false,
+      "1:4v1": false
+    },
+    "isReportingDelegateReviewer": true
+  },
+  "transactions": [
+    {
+      "label": "deploy ATBRegistryLogic",
+      "hash": "0x878523e0ac8acd55def641eefb80a3878a14c39cbe5a67e96dce2d051833ae69",
+      "status": "0x1",
+      "block": 12328105,
+      "gasUsed": 14570999,
+      "contractAddress": "0xA97dd5D063f6063b3c60150e2F9B2a7093130A64"
+    },
+    {
+      "label": "deploy ATBJournalPosting",
+      "hash": "0x78811e2e971e6ad38c2769a29914750bc4bda45c202543826ee7c325d6135d26",
+      "status": "0x1",
+      "block": 12328106,
+      "gasUsed": 11269706,
+      "contractAddress": "0x2AD192EB9bB7832C138F63147BaaBCFa308324Ea"
+    },
+    {
+      "label": "deploy ATBJournalSealing",
+      "hash": "0xbf7fa08d1b668f7fa55882fba91b6a6d686339421ffd7518265fea0470c50608",
+      "status": "0x1",
+      "block": 12328107,
+      "gasUsed": 7230410,
+      "contractAddress": "0x39cB8C25587c76841e54056F10bFFE50d87BeC60"
+    },
+    {
+      "label": "deploy ATBRegistry",
+      "hash": "0x3224575552881f4b15760cfafd3ec051574428260507dc505f1b652e42244b23",
+      "status": "0x1",
+      "block": 12328115,
+      "gasUsed": 10049250,
+      "contractAddress": "0x4efC46859381ec45f70Bc81708673Ea765Ab5510"
+    },
+    {
+      "label": "deploy ATBJournal",
+      "hash": "0x1f6e86e131989fae596f17d7f70209ee97ecb269bc0c11920f6c39c571fc4853",
+      "status": "0x1",
+      "block": 12328116,
+      "gasUsed": 9445879,
+      "contractAddress": "0x553744215FCDdC9087a1022d5AbA0f5048e99C2F"
+    },
+    {
+      "label": "registerChart",
+      "hash": "0x3fdab02e5bc055fcb9140a6a6f1069ac2063223db866266112c8a4382acfb99b",
+      "status": "0x0",
+      "block": 12328125,
+      "gasUsed": 4923009
+    },
+    {
+      "label": "registerChart",
+      "hash": "0x252a203e0a49fc61e04cc644f6758a147015294e455fc79aa6ccb6049463d1ce",
+      "status": "0x1",
+      "block": 12328137,
+      "gasUsed": 13839688
+    },
+    {
+      "label": "fund reviewer",
+      "hash": "0x0b80f898e13dc59b533f317e2f06ad6b36730a05ea750916db148916ddf03933",
+      "status": "0x1",
+      "block": 12328138,
+      "gasUsed": 21000
+    },
+    {
+      "label": "fund issuer-b",
+      "hash": "0x40f785c63e55c7ff3bf2ce6fcad5f64620526bea2e0bf423d0d41949ab5f3620",
+      "status": "0x1",
+      "block": 12328139,
+      "gasUsed": 204600
+    },
+    {
+      "label": "grantReporting reviewer",
+      "hash": "0x68d5d2c27228c3aafa10c43d5990c01bfd0aefeb855ffcc0a8aedb4c816192eb",
+      "status": "0x1",
+      "block": 12328140,
+      "gasUsed": 137410
+    },
+    {
+      "label": "openStream 1 (case 6, kind 2)",
+      "hash": "0xa08b459a441fa8ee954fca788139c9640fb99bfb77ea8e9fbcafd3e2389957bf",
+      "status": "0x1",
+      "block": 12328141,
+      "gasUsed": 1938431
+    },
+    {
+      "label": "initStream 1",
+      "hash": "0x9996c08bea56cc22f8d819f1a201997660f39a7108c3b0d77bee776d56369cf6",
+      "status": "0x1",
+      "block": 12328142,
+      "gasUsed": 173796
+    },
+    {
+      "label": "post c6-p0",
+      "hash": "0x3afe28e53c08db304b8b1fedf04439e2d2384ea72af5117cd40cbe82e91beebd",
+      "status": "0x1",
+      "block": 12328143,
+      "gasUsed": 1647103
+    },
+    {
+      "label": "post c6-p1",
+      "hash": "0xa14b6ba9d61c12aa480574fb066212a4737eba64e4647faf0b2d8f8358ee291a",
+      "status": "0x1",
+      "block": 12328144,
+      "gasUsed": 805095
+    },
+    {
+      "label": "closePeriod 1/1",
+      "hash": "0xbf669ac696e5aa4eb74d86a043af372486afdebfe2af56fc82e10394ebeaa949",
+      "status": "0x1",
+      "block": 12328145,
+      "gasUsed": 3887777
+    },
+    {
+      "label": "grantReporting reviewer false",
+      "hash": "0x61c788b331c995c4b36c1c173b9f6e09d455f9cfa093b4f0d5c85d26615af196",
+      "status": "0x1",
+      "block": 12328146,
+      "gasUsed": 31583
+    },
+    {
+      "label": "post c6-p2",
+      "hash": "0x7ef7c71404cf2799ef98fccc222d459e0f1abf9cb04f181894ec1a81f94a2c56",
+      "status": "0x1",
+      "block": 12328147,
+      "gasUsed": 805083
+    },
+    {
+      "label": "closePeriod 1/2",
+      "hash": "0x529dc4a50a1309c5bdea58249aa148b694a71dbd214e18e36e155b47ae6bf38e",
+      "status": "0x1",
+      "block": 12328148,
+      "gasUsed": 4004628
+    },
+    {
+      "label": "grantReporting reviewer true",
+      "hash": "0x095facf631b7fd0528f8f44bba9f386bc323c344ed66e949c09d129fc4601c4c",
+      "status": "0x1",
+      "block": 12328149,
+      "gasUsed": 137410
+    },
+    {
+      "label": "post c6-p3",
+      "hash": "0x9e4efc17930982e3e3976d7913f84293e46c3bcbf4ebceeb6152bb5132560953",
+      "status": "0x1",
+      "block": 12328150,
+      "gasUsed": 805083
+    },
+    {
+      "label": "closePeriod 1/3",
+      "hash": "0x73ec410f1cd9988fd676d72af11d2c3fd5d45cf1c428eb63a9a2874d0e7b12d3",
+      "status": "0x1",
+      "block": 12328151,
+      "gasUsed": 4004614
+    },
+    {
+      "label": "setIssuer 1 to issuer-b",
+      "hash": "0x9eea8732047edc81f524b9812d87db172128862c757b45c6e1779621e9385ef0",
+      "status": "0x1",
+      "block": 12328152,
+      "gasUsed": 30691
+    },
+    {
+      "label": "post c6-p4",
+      "hash": "0xa8a8feec3d4f4efc89bc02a0f8dcbd3e4df69275993faa862e6913f61e298eb8",
+      "status": "0x1",
+      "block": 12328153,
+      "gasUsed": 805083
+    },
+    {
+      "label": "closePeriod 1/4",
+      "hash": "0x020a9328f42ef18981b5c18fed81f3f59d05267930bbecd58ec0ff163cccae8b",
+      "status": "0x1",
+      "block": 12328154,
+      "gasUsed": 4004604
+    }
+  ],
+  "notes": [
+    "The Close record of revision 2 carries authorizationVerified, set by closePeriod from the authorization the issuer held when the close was recorded. The four closes record true, false, true, false, as the vector of case 6 expects; the stream record keeps the result at opening (true).",
+    "A lapsed authorization does not stop the stream: the postings and closes of periods 2 and 4 were accepted, and each close records that the authorization was not held.",
+    "Posting hashes and journal roots depend on the stream id (1 here, 13 in the vector) and differ from the vector; the trial balance and quantity roots do not, and equal the vector of case 6. The close documents name the real Unit and authorization, so their hashes differ from the vector as well.",
+    "The first registerChart was sent with a 5 M gas limit and ran out of gas (it needs 13.8 M, as in the run of 2026-12-06); it was re-signed with a higher limit at the next nonce, and the rest of the run was re-signed from there. Both transactions are listed.",
+    "The funding transfer to issuer-b used 204,600 gas instead of 21,000 because the account did not exist yet (account-creation cost at the time of the run)."
+  ],
+  "problems": []
+}
