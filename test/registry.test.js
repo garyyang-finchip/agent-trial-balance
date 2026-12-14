@@ -287,6 +287,35 @@ describe('ATBRegistry: authorization re-checked at every close (Section 4.2)', f
     expect(await close(4, env.other)).to.equal(true);
   });
 
+  it('kind 2: a grant made by a former controller does not verify after the Unit changes controller', async function () {
+    const { env, auf, close } = await openStream('delegated-by-controller', 'delegate');
+    expect(await close(0, env.delegate)).to.equal(true);
+    await env.auf.connect(env.issuer).setController(1, env.other.address);
+    expect(await env.registry.isReportingDelegate(auf, 1, env.delegate.address)).to.equal(false);
+    expect(await close(1, env.delegate)).to.equal(false);
+    // the former controller's grant cannot open a new stream either
+    const input = streamInput(J5, { auf, authorizationKind: atb.AUTHORIZATION['delegated-by-controller'] });
+    input.unit.unitId = 1;
+    await expect(env.registry.connect(env.delegate).openStream(input)).to.be.revertedWithCustomError(env.registry, 'NotReportingDelegate');
+    // the former controller can no longer grant; the new controller grants the same account
+    await expect(env.registry.connect(env.issuer).grantReporting(auf, 1, env.delegate.address, true)).to.be.revertedWithCustomError(env.registry, 'NotDefinitionController');
+    await env.registry.connect(env.other).grantReporting(auf, 1, env.delegate.address, true);
+    expect(await env.registry.isReportingDelegate(auf, 1, env.delegate.address)).to.equal(true);
+    expect(await close(4, env.delegate)).to.equal(true);
+    expect((await env.registry.streamOf(1)).authorizationVerified).to.equal(true); // the opening record is unchanged
+  });
+
+  it('kind 2: a grant is recorded under the controller that made it and counts again only if that account controls the Unit again', async function () {
+    const { env, auf, close } = await openStream('delegated-by-controller', 'delegate');
+    await env.auf.connect(env.issuer).setController(1, env.other.address);
+    // the new controller's revocation does not touch the former controller's grant, which no longer counts anyway
+    await env.registry.connect(env.other).grantReporting(auf, 1, env.delegate.address, false);
+    expect(await close(0, env.delegate)).to.equal(false);
+    await env.auf.connect(env.other).setController(1, env.issuer.address);
+    expect(await env.registry.isReportingDelegate(auf, 1, env.delegate.address)).to.equal(true);
+    expect(await close(1, env.delegate)).to.equal(true);
+  });
+
   it('declared kinds are never recorded as verified', async function () {
     for (const kind of ['unit-definition-authority', 'external-document']) {
       const { env, close } = await openStream(kind, 'other');

@@ -178,6 +178,7 @@ async function replayCase(name, env) {
   const delegated = j.stream.authorization && j.stream.authorization.kind === 'delegated-by-controller';
   // the controller (issuer signer) grants a delegate, who opens and runs a delegated stream
   let actor = delegated ? env.delegate : issuer;
+  let controller = issuer; // the Unit's Definition Controller; changed by the controller-changed event of case 7
   if (delegated) await registry.connect(issuer).grantReporting(aufAddr, unitId, actor.address, true);
   const input = streamInput(j, { auf: aufAddr, journal: await journalC.getAddress() });
   await registry.connect(actor).openStream(input);
@@ -201,12 +202,16 @@ async function replayCase(name, env) {
   let vi = 0;
   for (const spec of j.closes) {
     if (spec.authorizationEvent) {
-      // Section 4.2: the events of case 6, played with the signers of the test environment
-      if (spec.authorizationEvent === 'revoke-delegation') await registry.connect(issuer).grantReporting(aufAddr, unitId, actor.address, false);
-      else if (spec.authorizationEvent === 'grant-delegation') await registry.connect(issuer).grantReporting(aufAddr, unitId, actor.address, true);
+      // Section 4.2: the events of cases 6 and 7, played with the signers of the test environment
+      if (spec.authorizationEvent === 'revoke-delegation') await registry.connect(controller).grantReporting(aufAddr, unitId, actor.address, false);
+      else if (spec.authorizationEvent === 'grant-delegation') await registry.connect(controller).grantReporting(aufAddr, unitId, actor.address, true);
       else if (spec.authorizationEvent === 'rotate-issuer') {
         await registry.connect(actor).setIssuer(streamId, env.other.address);
         actor = env.other;
+      } else if (spec.authorizationEvent === 'controller-changed') {
+        const next = controller === issuer ? env.reviewer : issuer;
+        await auf.connect(controller).setController(unitId, next.address);
+        controller = next;
       } else throw new Error(`unknown authorization event ${spec.authorizationEvent}`);
       continue;
     }

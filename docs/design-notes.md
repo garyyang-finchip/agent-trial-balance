@@ -90,3 +90,15 @@ A second review on the Magicians thread (topic 30650, post 7) asked two question
 The `Close` struct gains one field; function signatures and interface identifiers are unchanged. The contracts were redeployed on Sepolia for this revision (run of 2026-12-13 in `docs/sepolia-evidence.md`). New acceptance case 6 runs the sequence verified, revoked, granted again, rotated to an unapproved key.
 
 The expected vectors are written one row per line (`tools/lib/json-layout.js`): an object or array whose members are all scalars, or that fits in 120 columns, stays on one line. Their content is unchanged. With case 6 the pretty-printed vectors took the filing PR above the 20,000-line limit of GitHub's diff API, which the ethereum/ERCs CodeSpell job uses to list the changed files; the row layout brings the vectors from 22,528 to 7,907 lines.
+
+## Revision 3: a delegation does not outlive its controller
+
+A third review on the Magicians thread (topic 30650, post 9) found that a kind 2 grant survived `setController`: `reportingDelegate` was keyed by Unit and account only, so a former controller who had granted a second key of its own before handing the Unit over could keep recording verified closes, or open a new stream, until the new controller found and revoked that grant. Section 4.2 already said that a change of controller lapses the authorization; the code did so for kind 1 only. The code was corrected to match the text.
+
+| Question | Decision | ERC sections |
+|---|---|---|
+| Who a grant speaks for | The registry records each grant under the controller that makes it (`unitRegistry => unitId => controller => account`); a grant counts only while that account is the Unit's Definition Controller | 4.2, 9.1 |
+| Where the test applies | At `openStream` and at every close for kind 2, and in `isReportingDelegate`; a close that fails it is accepted and recorded as not verified, as in revision 2 | 4.2, 9.1 |
+| A new controller | Grants again the reporters it wants; it does not have to find and revoke the grants of the former controller, which no longer count; if control returns to the former controller, its grants count again | 4.2, Rationale, Security |
+
+Function signatures, events and interface identifiers are unchanged; the storage layout of the registry changed, so the contracts were redeployed on Sepolia (run of 2026-12-15 in `docs/sepolia-evidence.md`). New acceptance case 7 runs the sequence verified, controller changed, granted by the new controller.

@@ -1,0 +1,35 @@
+{
+  "auf": "1.0",
+  "kind": "unit-definition",
+  "unit": {
+    "name": "ATB revision 3 evidence agent",
+    "summary": "One running agent with one settlement wallet, reported by a delegate; control of the Unit passes to a second controller during the run.",
+    "tags": [
+      "agent",
+      "atb-evidence"
+    ]
+  },
+  "elements": [
+    {
+      "kind": "agent",
+      "ref": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "relations": [],
+  "ports": [
+    {
+      "id": "settlement",
+      "direction": "inout",
+      "class": "funds"
+    }
+  ],
+  "authorities": [
+    {
+      "role": "definition-controller",
+      "account": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "validity": {
+    "from": "2026-01-01T00:00:00Z"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "atb": "1.0",
+  "kind": "reporting-authorization",
+  "unit": {
+    "registry": "0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8",
+    "unitId": 34,
+    "version": 1,
+    "boundaryHash": "0x825f08095db4772bf90390174ca4e40113a526235632f7f0fc462be55344145c"
+  },
+  "authorizationKind": "delegated-by-controller",
+  "issuer": "eip155:11155111:0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+  "grantedBy": "grantReporting by the Definition Controller eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+  "scope": "All rights and obligations of the Unit Definition version 1.",
+  "validFrom": "2026-08-01T00:00:00Z"
+}

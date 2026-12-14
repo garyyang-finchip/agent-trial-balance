@@ -1,6 +1,6 @@
 # Sepolia evidence
 
-Three runs: the first on 2026-12-06 (below) and the revision-1 run on 2026-12-11, both on the contracts deployed on 2026-12-06, and the revision-2 run on 2026-12-13 on a new deployment (last section).
+Four runs: the first on 2026-12-06 (below) and the revision-1 run on 2026-12-11, both on the contracts deployed on 2026-12-06, the revision-2 run on 2026-12-13 and the revision-3 run on 2026-12-15, each on a new deployment (last two sections).
 
 ## Run of 2026-12-06
 
@@ -94,3 +94,43 @@ node -e "const a=require('./tools/lib/atb');console.log(a.canonicalHash(require(
 ```
 
 The first `registerChart` was sent with too low a gas limit and ran out of gas; it was sent again at the next nonce with the limit of the run of 2026-12-06, and the remaining transactions were signed again from there. Both are listed in the record. A third key, `0x45193F25d1a88F6670a6F9e7AEc840c05715d3E5`, was generated for this run only and stands for the rotated issuer.
+
+## Revision 3 run (2026-12-15)
+
+Revision 3 records each reporting grant under the controller that made it, so the contracts were deployed again. All five are Sourcify exact matches (creation and runtime bytecode), compiled from `assets/erc-8548/contracts/`.
+
+| Contract | Address |
+|---|---|
+| `ATBRegistryLogic` (library) | `0x806F30b035F01B6117990e6b33096fEa0D7dFaEb` |
+| `ATBJournalPosting` (library) | `0xaf6B555B59214f3792CD28D09FAC338E8824662e` |
+| `ATBJournalSealing` (library) | `0x787eCfD586A6AbEa132FFF4Bb8eeeEF7407A6AAA` |
+| `ATBRegistry` | `0xAC42c53129d69F20e7224039760b32BC8138f6fD` |
+| `ATBJournal` | `0x55015eb8De711fd52F645C39F0475ea0FC9cAEaa` |
+
+The run hands its Unit to a second controller, so it uses a Unit of its own: Unit 34, registered by the deployer with the definition in `deployments/sepolia/r3/unit-definition.json` (boundary hash `0x825f0809...145c`). The deployer, as Definition Controller, granted reporting to the reviewer key `0xbdC3298cc3bF3612d475535688eA79C8f4670A02`, which opened stream 1 under kind 2 (verified at opening) and replays acceptance case 7 under `atb:policy:base-usd-accrual-fifo@1`. 20 transactions in blocks 12337748 to 12337791, 86.6 M gas; the full record is `deployments/sepolia-r3.json` and the close documents are in `deployments/sepolia/r3/`.
+
+| Period | Before the close | Controller of Unit 34 | `authorizationVerified` | Basis in the document | Account 1000 closing |
+|---|---|---|---|---|---|
+| 1 (Aug 2026) | grant by the deployer | deployer | true | `verified-onchain` | 280.00 |
+| 2 (Sep 2026) | `setController(34, 0xB577126a...96F6E)` by the deployer | controller-b | false | `lapsed` | 260.00 |
+| 3 (Oct 2026) | `grantReporting(..., true)` by controller-b | controller-b | true | `verified-onchain` | 240.00 |
+
+Checks around the change of controller (`eth_call` against the state after the given block):
+
+| State after block | `controllerOf(34)` | `isReportingDelegate(Unit 34, reviewer)` | `openStream` by the reviewer under kind 2 |
+|---|---|---|---|
+| 12337785 (close of period 1) | deployer | true | succeeds (would return stream id 2) |
+| 12337786 (`setController`) | controller-b | false | reverts with `NotReportingDelegate(0xbdC3...0A02)` |
+| 12337791 (end of the run) | controller-b | true (grant of controller-b) | succeeds (would return stream id 2) |
+
+1. **A grant does not outlive its controller.** The reviewer's grant was made by the deployer. Once the deployer handed the Unit over, the grant no longer counted: the reviewer could not open a new stream under it, and the close of period 2, recorded by the same key, is accepted and recorded as not verified.
+2. **The new controller decides.** The grant of controller-b makes the close of period 3 verified again. The stream record still shows `authorizationVerified = true`, the result at opening; a reader takes the flag from `closeOf`.
+3. **Commitments.** All on-chain fields of the three closes (document hash, roots, totals, succession) equal the reader's values; the trial balance and quantity roots equal the vector of case 7 (journal roots and close hashes differ because the stream id and the Unit differ).
+
+Read back at block 12337791: `latestClose(1, p)` = the close hash for p = 1 to 3, `isAffected` = false for all three, `closingOf(1, 3, 1000)` = 24000 (240.00), `streamCount()` = 1.
+
+```
+node -e "const a=require('./tools/lib/atb');console.log(a.canonicalHash(require('./deployments/sepolia/r3/unit-definition.json')),a.canonicalHash(require('./deployments/sepolia/r3/authorization.json')));for(const p of [1,2,3]){const d=require('./deployments/sepolia/r3/case-7-delegation-across-controllers.close-'+p+'-v1.json');console.log(p,d.authorization.basis,a.canonicalHash(d))}"
+```
+
+The controller-b key `0xB577126a7DFbc6ae9df5E97970aDd7eb51596F6E` was generated for this run only.

@@ -4,7 +4,7 @@ Reference repository of **ERC-8548: Agent Trial Balance** (Draft): how an AIFi U
 
 - ERC text: [`ERCS/erc-8548.md`](ERCS/erc-8548.md) (ethereum/ERCs PR [#2323](https://github.com/ethereum/ERCs/pull/2323))
 - Reference contracts: [`assets/erc-8548/contracts/`](assets/erc-8548/contracts) — `ATBRegistry` (Tier A) and `ATBJournal` (Tier B), with their logic in the linked libraries `ATBRegistryLogic`, `ATBJournalPosting` and `ATBJournalSealing`
-- Schemas, profiles (Base Chart v1 and three base policy profiles), vectors (fifteen acceptance-case journals with expected closes) and examples: [`assets/erc-8548/`](assets/erc-8548)
+- Schemas, profiles (Base Chart v1 and three base policy profiles), vectors (sixteen acceptance-case journals with expected closes) and examples: [`assets/erc-8548/`](assets/erc-8548)
 - Reference reader (replays a journal into closes): [`tools/lib/atb.js`](tools/lib/atb.js), CLI [`tools/resolve.js`](tools/resolve.js)
 - Design notes, acceptance cases, Magicians post and filing steps: [`docs/`](docs)
 
@@ -15,7 +15,7 @@ Reference repository of **ERC-8548: Agent Trial Balance** (Draft): how an AIFi U
 3. **Recognition and measurement under a declared policy.** The policy (content-addressed) fixes the unit of account, the recognition basis, the chart and the flags it applies, the cash scope, the lot method and the measurement rules. Three named base profiles (USD accrual FIFO, USD accrual moving average, USD settled FIFO) let readers compare units; every close reports its policy as a base profile, derived with listed deviations, or custom. ERC-8454 roles are tags on the chart, not profit rules.
 4. **A close commits to its books.** Journal root, trial balance root, quantity root, totals, activity and the canonical close document, which carries the lot table of lot-measured holdings (`lotTableRoot`) so that every disposal can be recomputed from the close alone; `closeHash` is computed by the registry.
 5. **Two succession relations.** `prevCloseHash` carries forward; `revises` restates a period while the original stays readable; later periods become `affected` until re-issued with an opening bridge; the next period is never blocked, and readers report each close as final, provisional (within the policy's re-issue grace window), overdue or superseded; a correction reference is used once.
-6. **Authorization, not control.** A Self stream rests on a reporting authorization the registry verifies when it can (controller, delegation) and labels when it cannot; the registry re-checks kinds 1 and 2 at every close and records the result in the close, so a revoked delegation, a change of controller or a rotation to an unapproved key gives `lapsed` closes; every close states whether its authorization was verified on chain, lapsed or only declared; observers keep their own books under their own name.
+6. **Authorization, not control.** A Self stream rests on a reporting authorization the registry verifies when it can (controller, delegation) and labels when it cannot; the registry re-checks kinds 1 and 2 at every close and records the result in the close, so a revoked delegation, a change of controller or a rotation to an unapproved key gives `lapsed` closes; a delegation counts only while the controller that granted it controls the Unit; every close states whether its authorization was verified on chain, lapsed or only declared; observers keep their own books under their own name.
 7. **Statements and notes.** Position, result, flows (operating, investing, financing, carried in, non-cash support), reconciliation of net assets, and notes for rights/restrictions/commitments, external support, capacity, measurement gaps, coverage and disclosure gaps. `restricted` and `custody` are mandatory flags; without them the split of rights is reported as not determinable, never as free. A missing amount is a gap, never zero.
 8. **Reviews.** Any account records what it checked about a close and with what conclusion; a dissent is kept as the reviewer's statement.
 
@@ -43,7 +43,7 @@ docs/                                 design notes, acceptance cases, Magicians 
 ```
 npm ci
 npm run compile          # solc 0.8.28 (solc-js from npm; no compiler download)
-npm test                 # 46 Hardhat tests, including the on-chain replay of all fifteen cases
+npm test                 # 49 Hardhat tests, including the on-chain replay of all sixteen cases
 npm run vectors:check    # rebuilds the vectors from the journals and compares
 npm run validate         # JSON Schema validation of profiles, journals and close documents
 npm run test:tools       # reader unit tests (lots, flags, finality, authorization basis, profiles)
@@ -72,6 +72,7 @@ The registry and the journal delegate their state-changing logic to three linked
 | 5 | a January bill found in March | Jan v1 +10, Jan v2 -20, Feb v2 bridge, Mar 0, correction used once |
 | 5b | March closed while February is affected | Feb v1 and Mar v1 provisional from 10 March, overdue from 9 April, final after re-issue |
 | 6 | a delegation revoked, granted again, then the stream rotated to an unapproved key | closes verified, lapsed, verified, lapsed |
+| 7 | a delegation across a change of the Unit's controller, then granted by the new controller | closes verified, lapsed, verified |
 
 ```
 node tools/resolve.js assets/erc-8548/vectors/cases/case-5-restatement-and-replay.journal.json

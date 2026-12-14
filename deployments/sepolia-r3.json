@@ -1,0 +1,343 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "run": "revision 3 (a reporting grant counts only while the controller that made it controls the Unit)",
+  "date": "2026-12-15",
+  "deployer": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+  "contracts": {
+    "ATBRegistryLogic": "0x806F30b035F01B6117990e6b33096fEa0D7dFaEb",
+    "ATBJournalPosting": "0xaf6B555B59214f3792CD28D09FAC338E8824662e",
+    "ATBJournalSealing": "0x787eCfD586A6AbEa132FFF4Bb8eeeEF7407A6AAA",
+    "ATBRegistry": "0xAC42c53129d69F20e7224039760b32BC8138f6fD",
+    "ATBJournal": "0x55015eb8De711fd52F645C39F0475ea0FC9cAEaa",
+    "sourcify": "exact_match (creation and runtime) for all five",
+    "compiledFrom": "assets/erc-8548/contracts/",
+    "note": "new deployment: the reporting grants of the registry are keyed by the controller that made them"
+  },
+  "erc8454": {
+    "unitRegistry": "0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8",
+    "assertionRegistry": "0xC4f30AfAFFC9E5a7bDEd58c411B87ABe3FBbEd00"
+  },
+  "unit": {
+    "unitId": 34,
+    "version": 1,
+    "boundaryHash": "0x825f08095db4772bf90390174ca4e40113a526235632f7f0fc462be55344145c",
+    "definition": "deployments/sepolia/r3/unit-definition.json",
+    "registeredBy": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+    "registerTx": "0x39030185021d9ece46c41b6c0998160d6cb4d31ae19bff63e94832cf6a7b3fe4",
+    "controllerAtOpening": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+    "controllerAtReadBlock": "0xB577126a7DFbc6ae9df5E97970aDd7eb51596F6E"
+  },
+  "authorization": {
+    "kind": "delegated-by-controller",
+    "delegate": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+    "grantedBy": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+    "grantedAgainBy": "0xB577126a7DFbc6ae9df5E97970aDd7eb51596F6E",
+    "authorizationHash": "0x50f1df888b02b0faef3c63104e63c728e5f1ac9522cb487ee78237a865254130",
+    "document": "deployments/sepolia/r3/authorization.json",
+    "verifiedAtOpening": true
+  },
+  "stream": {
+    "streamId": 1,
+    "case": "case-7-delegation-across-controllers",
+    "policy": "atb:policy:base-usd-accrual-fifo@1",
+    "policyId": "0xd1c09c9f3e560686fa1340d4237be2e74e86a340c63a0a0d865817561ef3dcf9",
+    "chartId": "0x6d5bb82f9c9858164fb30ebbd9cfd24fab67b67824bf4a31e8f611d2132fdf5e",
+    "openedBy": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+    "issuerAtReadBlock": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+    "periodCount": 3,
+    "postingHashes": [
+      {
+        "ref": "c7-p0",
+        "postingHash": "0x4c00d17e68a6ce4f5f2308b0d711cf8e3886c09a8828ae6f981119f86c896ad3"
+      },
+      {
+        "ref": "c7-p1",
+        "postingHash": "0x0bb08f39b46af72cae027b730ee6bd4d8efaa97a0549cd317a1b08dcca446476"
+      },
+      {
+        "ref": "c7-p2",
+        "postingHash": "0xf455b90a1d4387fa9c24d3e3b08bd4b06e314b77309a251412b131b404eaca05"
+      },
+      {
+        "ref": "c7-p3",
+        "postingHash": "0xbd3bfa48a715e2daf69ea603b1cd1f523a99b622bd071df15d0d235f4e8cf04c"
+      }
+    ]
+  },
+  "sequence": [
+    "grantReporting(Unit 34, reviewer, true) by the Definition Controller (the deployer)",
+    "openStream 1 by the reviewer (kind 2, verified at opening), initStream, two postings, close period 1",
+    "setController(34, controller-b) by the deployer: the grant was made by the former controller; posting, close period 2",
+    "grantReporting(Unit 34, reviewer, true) by controller-b, the new controller; posting, close period 3"
+  ],
+  "closes": [
+    {
+      "streamId": "1",
+      "case": "case-7-delegation-across-controllers",
+      "periodIndex": 1,
+      "version": 1,
+      "closeHash": "0x9963224890c154854bbfce3e0ad705316a47855710eee816e8b41749b2212b77",
+      "documentHash": "0x7302d5a05eb2c8c5f4047032b159b1203936bdc18899ca957c057da9e36c2353",
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "closedAt": 1797274872,
+      "authorizationVerified": true,
+      "basis": "verified-onchain",
+      "prevCloseHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "journalRoot": "0xd1dac62a79b4b5b95934a169287b3d07a0993b3959c8189619748655c1bd196a",
+      "trialBalanceRoot": "0x5ff6dc19f50da0e21803a7cd13ca0abb26498c2a649d053c08073bf658283940",
+      "quantityRoot": "0x97438214ed05e49aba45e405e55663cda2045d89aa12fe107fce219f2f43ed1f",
+      "totals": "32000 = 32000",
+      "closing1000": "280.00",
+      "tx": "0x9204623c9461716a8709c17cf334d21ccdc30df5be9b15a267a46d7659c0f863",
+      "document": "deployments/sepolia/r3/case-7-delegation-across-controllers.close-1-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    },
+    {
+      "streamId": "1",
+      "case": "case-7-delegation-across-controllers",
+      "periodIndex": 2,
+      "version": 1,
+      "closeHash": "0xb3cde7f32326c013e14ccddb7807ea884dbee3db7df692bc67b97f12afc7034e",
+      "documentHash": "0xfe1afbc417d8332752177e3f009659fc37d18c8454b85fcb9303604c460b519c",
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "closedAt": 1797274920,
+      "authorizationVerified": false,
+      "basis": "lapsed",
+      "prevCloseHash": "0x9963224890c154854bbfce3e0ad705316a47855710eee816e8b41749b2212b77",
+      "journalRoot": "0xf455b90a1d4387fa9c24d3e3b08bd4b06e314b77309a251412b131b404eaca05",
+      "trialBalanceRoot": "0x3165de6519226f353c92fed9c58f661a6786f31657b40dfbaec3d602ff3d3f17",
+      "quantityRoot": "0x5f7656f96c0b7d94641b2fdf7f49ba101f6f1db8e804404a6cd6cc61cf0bc86f",
+      "totals": "2000 = 2000",
+      "closing1000": "260.00",
+      "tx": "0x7d37b63cb365d6f2d4c1aa08f76b8f2326f32985a6f02a5c6f762c3b9234536c",
+      "document": "deployments/sepolia/r3/case-7-delegation-across-controllers.close-2-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    },
+    {
+      "streamId": "1",
+      "case": "case-7-delegation-across-controllers",
+      "periodIndex": 3,
+      "version": 1,
+      "closeHash": "0xd6c06b391c35a2a9d08b40b6bb8d58960b516cd918828eb22e866406029f2010",
+      "documentHash": "0x4c73360aaccd66c265e126c7e8bc4df4a26a3c99ae8c5265bd1f806cb2057c5d",
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "closedAt": 1797274956,
+      "authorizationVerified": true,
+      "basis": "verified-onchain",
+      "prevCloseHash": "0xb3cde7f32326c013e14ccddb7807ea884dbee3db7df692bc67b97f12afc7034e",
+      "journalRoot": "0xbd3bfa48a715e2daf69ea603b1cd1f523a99b622bd071df15d0d235f4e8cf04c",
+      "trialBalanceRoot": "0xbc50eff16e91cb3a9bbf53548495d2a0ef0857a04bbd591a795a63ea503fc257",
+      "quantityRoot": "0x0b704ffb7fec3a78e29b6d72e2b47e635ffa589eff5f63a3aad0278fd24a7f11",
+      "totals": "2000 = 2000",
+      "closing1000": "240.00",
+      "tx": "0x80d725739750ee850ccd1e92c30d44d499aef6189aa291b89912931f8322e3e1",
+      "document": "deployments/sepolia/r3/case-7-delegation-across-controllers.close-3-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    }
+  ],
+  "checksAroundTheChangeOfController": {
+    "note": "eth_call against the state after the given block",
+    "after block 12337785 (close of period 1, before setController)": {
+      "controllerOf34": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+      "isReportingDelegateReviewer": true,
+      "openStreamByReviewer": "succeeds (would return stream id 2)"
+    },
+    "after block 12337786 (setController to controller-b)": {
+      "controllerOf34": "0xB577126a7DFbc6ae9df5E97970aDd7eb51596F6E",
+      "isReportingDelegateReviewer": false,
+      "openStreamByReviewer": "reverted NotReportingDelegate(0xbdC3298cc3bF3612d475535688eA79C8f4670A02): 0x1698c0ea000000000000000000000000bdc3298cc3bf3612d475535688ea79c8f4670a02"
+    },
+    "after block 12337791 (end of the run)": {
+      "controllerOf34": "0xB577126a7DFbc6ae9df5E97970aDd7eb51596F6E",
+      "isReportingDelegateReviewer": true,
+      "openStreamByReviewer": "succeeds (would return stream id 2)"
+    }
+  },
+  "readBack": {
+    "block": 12337791,
+    "streamOf1": {
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "authorizationKind": 2,
+      "authorizationVerified": true,
+      "periodCount": 3
+    },
+    "streamCount": 1,
+    "latestClose": {
+      "1:1": "0x9963224890c154854bbfce3e0ad705316a47855710eee816e8b41749b2212b77",
+      "1:2": "0xb3cde7f32326c013e14ccddb7807ea884dbee3db7df692bc67b97f12afc7034e",
+      "1:3": "0xd6c06b391c35a2a9d08b40b6bb8d58960b516cd918828eb22e866406029f2010"
+    },
+    "isAffected": {
+      "1:1v1": false,
+      "1:2v1": false,
+      "1:3v1": false
+    }
+  },
+  "transactions": [
+    {
+      "label": "registerUnit (revision 3 evidence unit)",
+      "hash": "0x39030185021d9ece46c41b6c0998160d6cb4d31ae19bff63e94832cf6a7b3fe4",
+      "status": "0x1",
+      "block": 12337748,
+      "gasUsed": 699003
+    },
+    {
+      "label": "deploy ATBRegistryLogic",
+      "hash": "0xa90b8fd104364c1df99457e3c42315ac4be47c509c0c713c9b6ca69cb2ab5086",
+      "status": "0x1",
+      "block": 12337759,
+      "gasUsed": 14786003,
+      "contractAddress": "0x806F30b035F01B6117990e6b33096fEa0D7dFaEb"
+    },
+    {
+      "label": "deploy ATBJournalPosting",
+      "hash": "0xbf1b2b293215dea27b38129063143ee3d818ff967a8c7d846ed76d679c122e6b",
+      "status": "0x1",
+      "block": 12337760,
+      "gasUsed": 11269706,
+      "contractAddress": "0xaf6B555B59214f3792CD28D09FAC338E8824662e"
+    },
+    {
+      "label": "deploy ATBJournalSealing",
+      "hash": "0x90585202ac1a9ddcb0c04f5d7b1f3c34c443a59b2662c38ef2393f72ede81dd0",
+      "status": "0x1",
+      "block": 12337761,
+      "gasUsed": 7230410,
+      "contractAddress": "0x787eCfD586A6AbEa132FFF4Bb8eeeEF7407A6AAA"
+    },
+    {
+      "label": "deploy ATBRegistry",
+      "hash": "0x47300d9d77056f378f8d3a1d8c9a647f34dc0cc10a03f01f23522583236ff47c",
+      "status": "0x1",
+      "block": 12337769,
+      "gasUsed": 10304403,
+      "contractAddress": "0xAC42c53129d69F20e7224039760b32BC8138f6fD"
+    },
+    {
+      "label": "deploy ATBJournal",
+      "hash": "0xb368012c503f30789510697df9f28b5c087b04bcd1a551c67ff4c16458cde814",
+      "status": "0x1",
+      "block": 12337770,
+      "gasUsed": 9445879,
+      "contractAddress": "0x55015eb8De711fd52F645C39F0475ea0FC9cAEaa"
+    },
+    {
+      "label": "registerChart",
+      "hash": "0x40a4d4dc91a2b6c9946c26e692bcbfececb9e26bd4e9026cd73a6a6d188bef8f",
+      "status": "0x1",
+      "block": 12337778,
+      "gasUsed": 13839688
+    },
+    {
+      "label": "fund controller-b",
+      "hash": "0x8923225783d42a3c4713a1fc143468b69ae974ce20d2d5a25e8f4ce8be7cf3cd",
+      "status": "0x1",
+      "block": 12337779,
+      "gasUsed": 204600
+    },
+    {
+      "label": "grantReporting reviewer (controller A)",
+      "hash": "0x49c20e3d648348f91e05dc875eaa25f8308350d230a7224cdf115a7cc667116a",
+      "status": "0x1",
+      "block": 12337780,
+      "gasUsed": 137479
+    },
+    {
+      "label": "openStream 1 (case 7, kind 2)",
+      "hash": "0x9ceb32dce63dc25e11e727d0637f9670f648d42b029c6eae760051e0b455e056",
+      "status": "0x1",
+      "block": 12337781,
+      "gasUsed": 2050197
+    },
+    {
+      "label": "initStream 1",
+      "hash": "0x1b56afbe6c73bb7bcc4f4d637585576691700b90b2c93b5927fef779679690c8",
+      "status": "0x1",
+      "block": 12337782,
+      "gasUsed": 175969
+    },
+    {
+      "label": "post c7-p0",
+      "hash": "0x6903b5f0ae5370030238c9b9a3271f699c2b22fc4a1bd9a2c6590d7e51a229dc",
+      "status": "0x1",
+      "block": 12337783,
+      "gasUsed": 1649275
+    },
+    {
+      "label": "post c7-p1",
+      "hash": "0xa990a28a027073c3ef520b58808b14bf53c4dffeb03204cd57ce2efe1829ff16",
+      "status": "0x1",
+      "block": 12337784,
+      "gasUsed": 807267
+    },
+    {
+      "label": "closePeriod 1/1",
+      "hash": "0x9204623c9461716a8709c17cf334d21ccdc30df5be9b15a267a46d7659c0f863",
+      "status": "0x1",
+      "block": 12337785,
+      "gasUsed": 4001781
+    },
+    {
+      "label": "setController to controller-b",
+      "hash": "0xb8bb5f2ec111e9c6cc37ffb5c5a568882c53a998f3ae9d1012040664c8fcf16d",
+      "status": "0x1",
+      "block": 12337786,
+      "gasUsed": 32668
+    },
+    {
+      "label": "post c7-p2",
+      "hash": "0x25e30a9b4b654f004ae5f782894faa7c1d53122477db1a2a066e1bb61bcb5659",
+      "status": "0x1",
+      "block": 12337787,
+      "gasUsed": 807255
+    },
+    {
+      "label": "closePeriod 1/2",
+      "hash": "0x7d37b63cb365d6f2d4c1aa08f76b8f2326f32985a6f02a5c6f762c3b9234536c",
+      "status": "0x1",
+      "block": 12337788,
+      "gasUsed": 4118610
+    },
+    {
+      "label": "grantReporting reviewer (controller B)",
+      "hash": "0xe464b35a906aa71a504f9328e43627e1aa21417d072f034bbdd32b288f5ae54d",
+      "status": "0x1",
+      "block": 12337789,
+      "gasUsed": 137479
+    },
+    {
+      "label": "post c7-p3",
+      "hash": "0x540f8893e3de7336564d14fcf98cbf82cdbc4b7f4f53d0c6bae50204559e19d8",
+      "status": "0x1",
+      "block": 12337790,
+      "gasUsed": 807255
+    },
+    {
+      "label": "closePeriod 1/3",
+      "hash": "0x80d725739750ee850ccd1e92c30d44d499aef6189aa291b89912931f8322e3e1",
+      "status": "0x1",
+      "block": 12337791,
+      "gasUsed": 4118620
+    }
+  ],
+  "notes": [
+    "The registry of revision 3 records each reporting grant under the controller that made it and counts it only while that account is the Unit's Definition Controller, at openStream and at every close. The three closes record true, false, true, as the vector of case 7 expects; the stream record keeps the result at opening (true).",
+    "After setController the reviewer's grant, made by the former controller, no longer counts: isReportingDelegate turns false, a new kind-2 stream by the reviewer reverts with NotReportingDelegate, and the close of period 2 is accepted and recorded as not verified. The grant of the new controller makes the close of period 3 verified again.",
+    "Posting hashes and journal roots depend on the stream id (1 here, 14 in the vector) and differ from the vector; the trial balance and quantity roots do not, and equal the vector of case 7. The close documents name the real Unit and authorization, so their hashes differ from the vector as well.",
+    "The Unit of this run is Unit 34, registered for it, because the run hands the Unit to a second controller. The controller-b key 0xB577126a7DFbc6ae9df5E97970aDd7eb51596F6E was generated for this run only."
+  ],
+  "problems": []
+}

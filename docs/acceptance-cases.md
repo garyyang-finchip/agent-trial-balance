@@ -109,3 +109,15 @@ A reporting agent opens a Self stream under a delegation of the Definition Contr
 | issuer rotates the stream to a key the controller never approved | November (accepted) | false | `lapsed` |
 
 The stream's own `authorizationVerified`, the result at opening, stays true. Readers take the flag of each close from `closeOf` and present lapsed closes as declared. The same sequence is exercised for kind 1 by changing the Unit's controller in `test/registry.test.js`.
+
+## Case 7: a delegation across a change of controller
+
+A reporting agent opens a Self stream under a delegation of the Definition Controller (kind 2); opening balance 300 USDC, inference of 20 paid each month.
+
+| Step | Close | `authorizationVerified` in the close | Document basis |
+|---|---|---|---|
+| delegation of the controller in force | August | true | `verified-onchain` |
+| the Unit's controller changes; the grant was made by the former controller | September (accepted) | false | `lapsed` |
+| the new controller grants the same agent | October | true | `verified-onchain` |
+
+A reporting grant is recorded under the controller that made it and counts only while that account controls the Unit. After the change of controller the agent can no longer open a new stream under the old grant, and `isReportingDelegate` returns false until the new controller grants it; if control returned to the former controller, its grant would count again. Both points are exercised in `test/registry.test.js`.

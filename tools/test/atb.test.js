@@ -227,3 +227,10 @@ test('authorization at every close: revocation and rotation give lapsed closes, 
   j.stream.authorization.kind = 'external-document';
   assert.deepEqual(atb.resolveJournal(j, { chart, policy }).closes.map((c) => c.document.authorization.basis), ['declared', 'declared', 'declared', 'declared']);
 });
+
+test('revision 3: a change of controller lapses a delegation; a grant by the new controller restores it', () => {
+  const res = atb.resolveJournal(journalOf('case-7-delegation-across-controllers'), { chart, policy });
+  assert.equal(res.violations.length, 0);
+  assert.deepEqual(res.closes.map((c) => c.document.authorization.basis), ['verified-onchain', 'lapsed', 'verified-onchain']);
+  assert.deepEqual(res.closes.map((c) => c.document.authorization.verified), [true, false, true]);
+});
