@@ -425,6 +425,57 @@ function closeHashOf(f) {
 // ------------------------------------------------------------------------------------------------
 
 /** floor(a * b / c) rounded half to even, for a, b >= 0 and c > 0. */
+/**
+ * Metered amounts (Section 5.3): an amount that follows from metered usage equals quantity times rate, rounded to
+ * the unit of account's decimals under the record's rounding rule. Returns the amount in minor units.
+ */
+function meteredAmount(entry, decimals) {
+  const dec = (str) => {
+    const [whole, frac = ''] = String(str).split('.');
+    return { int: BigInt(whole + frac), scale: frac.length };
+  };
+  const q = dec(entry.quantity);
+  const r = dec(entry.rate);
+  const scale = q.scale + r.scale;
+  const product = q.int * r.int * 10n ** BigInt(decimals); // minor units times 10^scale
+  const den = 10n ** BigInt(scale);
+  const quot = product / den;
+  const rem = product % den;
+  switch (entry.rounding) {
+    case 'down': return quot;
+    case 'half-up': return 2n * rem >= den ? quot + 1n : quot;
+    case 'half-even': return 2n * rem > den || (2n * rem === den && quot % 2n === 1n) ? quot + 1n : quot;
+    default: throw new Error(`unknown rounding ${entry.rounding}`);
+  }
+}
+
+/** Checks the metered entries of a posting against its amount legs; returns error codes. */
+function checkMetered(raw, struct, ctx) {
+  const decimals = ctx.decimals;
+  const m = raw.measurement && raw.measurement.metered;
+  if (!m) return [];
+  const entries = Array.isArray(m) ? m : [m];
+  const errors = [];
+  const byAccount = new Map();
+  for (const e of entries) {
+    if (toUnix(e.to) <= toUnix(e.from)) errors.push(`MeteredIntervalInvalid:${e.account}`);
+    let amount;
+    try { amount = meteredAmount(e, decimals); } catch (err) { errors.push(`MeteredRoundingUnknown:${e.rounding}`); continue; }
+    byAccount.set(e.account, (byAccount.get(e.account) || 0n) + amount);
+  }
+  for (const [account, recomputed] of byAccount) {
+    const acc = ctx.chart.byCode.get(String(account));
+    if (!acc) { errors.push(`MeteredAccountMissing:${account}`); continue; }
+    const id = acc.accountId;
+    const legs = struct.amounts.filter(([a]) => a === id);
+    if (!legs.length) { errors.push(`MeteredAccountMissing:${account}`); continue; }
+    const posted = legs.reduce((sum, [, v]) => sum + v, 0n);
+    const abs = posted < 0n ? -posted : posted;
+    if (abs !== recomputed) errors.push(`MeteredAmountMismatch:${account} posted ${abs} recomputed ${recomputed}`);
+  }
+  return errors;
+}
+
 function mulDivHalfEven(a, b, c) {
   const n = a * b;
   const q = n / c;
@@ -1015,7 +1066,7 @@ function resolveJournal(journal, { chart: chartDoc, policy }) {
   const postUpTo = (n) => {
     for (; posted < n; posted++) {
       const p = postings[posted];
-      const errs = checkPosting(p.struct, ctx, state);
+      const errs = checkPosting(p.struct, ctx, state).concat(checkMetered(journal.postings[posted], p.struct, ctx));
       if (errs.length) violations.push({ posting: p.ref, errors: errs });
       state.postingRefs.add(p.struct.postingRef);
       if (p.struct.correctionRef !== ZERO) state.corrections.add(p.struct.correctionRef);
@@ -1132,6 +1183,7 @@ function resolveJournal(journal, { chart: chartDoc, policy }) {
 
 module.exports = {
   ZERO, NATURE, CLASS, FLAG, KIND, ACTIVITY, SUPPORT, CROSSING, BASIS, MEASUREMENT, AUTHORIZATION, PERIOD_ACTIVITY, POSTING_TUPLE,
+  meteredAmount, checkMetered,
   LOT_METHODS, LOT_STATUS, LOT_LEAF_TYPES, REQUIRED_FLAGS, DEFAULT_POLICY, AVERAGE_LOT,
   utf8Hash, accountId, seriesId, denominationId, canonicalHash, merkleRoot, merkleProof, pair, toUnix, parseAmount, formatAmount,
   loadChart, loadProfiles, policyOf, comparabilityOf, policyId, normalizePosting, structToAbi, postingHash, checkPosting, tablesOf,

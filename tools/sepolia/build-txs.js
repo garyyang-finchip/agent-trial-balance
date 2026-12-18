@@ -27,6 +27,12 @@
 //   phase E (revision 3): deploy the five contracts again, register the chart, and replay case 7 on the revision 3 Unit:
 //            the deployer grants the reviewer key, which opens the stream; after the first close the deployer hands the
 //            Unit to the controller-b key, which later grants the same reviewer key
+//   node tools/sepolia/build-txs.js --phase F0 --deployer-key <file> --nonce 77 --gas <json>     (registers the two revision 4 Units)
+//   node tools/sepolia/build-txs.js --phase F --deployer-key <file> --reviewer-key <file> --nonce 79 --first-nonce 79 \
+//        --reviewer-nonce 19 --buyer-unit <id> --provider-unit <id> --gas <json> [--fund-reviewer 0.02]
+//   phase F (revision 4): deploy the five contracts again (ReportingGranted names the controller), register the chart;
+//            the deployer, Definition Controller of the buyer Unit, grants the reviewer key, which opens stream 1 under
+//            kind 2 and replays case 8a; the deployer opens stream 2 on the provider Unit under kind 1 and replays case 8b
 //   (--skip-open when the stream is already open, --open-only to open it and stop, so that the next stream id can be
 //    read from the receipt before the postings are signed; --assert publishes the first close of the first case)
 //
@@ -125,12 +131,61 @@ const definitionR3 = {
   authorities: [{ role: 'definition-controller', account: `eip155:11155111:${deployer.address}` }],
   validity: { from: '2026-01-01T00:00:00Z' },
 };
+// revision 4 runs case 8 on two Units of its own: the buyer of the metered service and its provider
+const definitionR4Buyer = {
+  auf: '1.0',
+  kind: 'unit-definition',
+  unit: { name: 'ATB revision 4 evidence agent, buyer of metered compute', summary: 'One running agent with one settlement wallet that buys GPU compute metered in GPU-seconds and settled from escrow; its books are kept by a delegate of the controller.', tags: ['agent', 'atb-evidence'] },
+  elements: [{ kind: 'agent', ref: `eip155:11155111:${deployer.address}` }],
+  relations: [],
+  ports: [{ id: 'settlement', direction: 'inout', class: 'funds' }, { id: 'compute', direction: 'in', class: 'capacity' }],
+  authorities: [{ role: 'definition-controller', account: `eip155:11155111:${deployer.address}` }],
+  validity: { from: '2026-01-01T00:00:00Z' },
+};
+const definitionR4Provider = {
+  auf: '1.0',
+  kind: 'unit-definition',
+  unit: { name: 'ATB revision 4 evidence provider of metered compute', summary: 'A compute provider that sells GPU-seconds metered per order and is paid from escrow after the dispute window.', tags: ['provider', 'atb-evidence'] },
+  elements: [{ kind: 'agent', ref: `eip155:11155111:${deployer.address}` }],
+  relations: [],
+  ports: [{ id: 'settlement', direction: 'inout', class: 'funds' }, { id: 'compute', direction: 'out', class: 'capacity' }],
+  authorities: [{ role: 'definition-controller', account: `eip155:11155111:${deployer.address}` }, { role: 'financial-reporting', account: `eip155:11155111:${deployer.address}` }],
+  validity: { from: '2026-01-01T00:00:00Z' },
+};
 const useR1 = phase === 'C0' || phase === 'C' || phase === 'D';
 const useR3 = phase === 'E0' || phase === 'E';
-const unitDefinition = useR3 ? definitionR3 : useR1 ? definitionR1 : definition;
+const useR4 = phase === 'F0' || phase === 'F';
+const unitDefinition = useR4 ? definitionR4Buyer : useR3 ? definitionR3 : useR1 ? definitionR1 : definition;
 const boundaryHash = atb.canonicalHash(unitDefinition);
 
 const out = { phase, deployer: deployer.address, libraries: libAddr, registry: registryAddr, journal: journalAddr, unitRegistry: AUF_UNIT_REGISTRY, assertionRegistry: AUF_ASSERTION_REGISTRY, boundaryHash, definition: unitDefinition, txs: [] };
+if (useR4) out.provider = { boundaryHash: atb.canonicalHash(definitionR4Provider), definition: definitionR4Provider };
+
+/** Signs the postings and closes of a journal on one stream; `spec.authorizationEvent` entries are not expected here. */
+async function replay(wallet, nextNonce, streamId, name, res, journalDoc, unitBoundary, uriBase) {
+  let posted = 0;
+  let ci = 0;
+  for (const spec of journalDoc.closes) {
+    if (spec.authorizationEvent || spec.openRevision) throw new Error(`unexpected step in ${name}`);
+    for (; posted < spec.cutoff; posted++) {
+      const s2 = res.postings[posted].struct;
+      await sign(wallet, `post ${res.postings[posted].ref}`, nextNonce(), journalAddr, iJou.encodeFunctionData('post', [streamId, {
+        postingRef: s2.postingRef, periodIndex: s2.periodIndex, occurredAt: s2.occurredAt, kind: s2.kind, cashActivity: s2.cashActivity, support: s2.support,
+        correctionRef: s2.correctionRef, measurementHash: s2.measurementHash, evidenceHash: s2.evidenceHash, dimensionsHash: s2.dimensionsHash, memoHash: s2.memoHash,
+        amounts: s2.amounts.map(([a, v]) => ({ accountId: a, amount: v })),
+        quantities: s2.quantities.map(([a, se, q, c]) => ({ accountId: a, seriesId: se, quantity: q, crossing: c })),
+      }]));
+    }
+    const c = res.closes[ci++];
+    const f = c.fields;
+    await sign(wallet, `closePeriod ${streamId}/${c.periodIndex}`, nextNonce(), registryAddr, iReg.encodeFunctionData('closePeriod', [{
+      streamId, periodIndex: f.periodIndex, periodStart: f.periodStart, periodEnd: f.periodEnd, prevCloseHash: f.prevCloseHash, revises: f.revises,
+      unitVersion: 1, boundaryHash: unitBoundary, policyId: f.policyId, journalRoot: f.journalRoot, postingCount: f.postingCount, trialBalanceRoot: f.trialBalanceRoot,
+      quantityRoot: f.quantityRoot, debitTotal: f.debitTotal, creditTotal: f.creditTotal, activity: f.activity, documentHash: f.documentHash,
+      closeURI: `${uriBase}/${name}/close-${c.periodIndex}-v${c.version}.json`,
+    }]));
+  }
+}
 
 async function sign(wallet, label, nonce, to, data, value = 0n) {
   const tx = { type: 2, chainId: CHAIN_ID, nonce, to, data, value, gasLimit: BigInt(gas[label] || defaultGas), maxFeePerGas: maxFee, maxPriorityFeePerGas: prio };
@@ -288,6 +343,81 @@ async function main() {
       openInput: plain(openInput),
       postingHashes: res.postings.map((p) => ({ ref: p.ref, postingHash: p.hash })),
       closes: res.closes.map((c) => ({ periodIndex: c.periodIndex, version: c.version, closeHash: c.closeHash, documentHash: c.documentHash, authorizationVerified: c.document.authorization.verified, basis: c.document.authorization.basis, fields: plain(c.fields), document: plain(c.document) })),
+    };
+  } else if (phase === 'F0') {
+    await sign(deployer, 'registerUnit (revision 4 buyer unit)', n++, AUF_UNIT_REGISTRY, iAuf.encodeFunctionData('registerUnit', [deployer.address, boundaryHash, 'ipfs://atb-evidence/r4/unit-definition-buyer.json', []]));
+    await sign(deployer, 'registerUnit (revision 4 provider unit)', n++, AUF_UNIT_REGISTRY, iAuf.encodeFunctionData('registerUnit', [deployer.address, out.provider.boundaryHash, 'ipfs://atb-evidence/r4/unit-definition-provider.json', []]));
+  } else if (phase === 'F') {
+    const buyerUnit = BigInt(arg('--buyer-unit'));
+    const providerUnit = BigInt(arg('--provider-unit'));
+    const providerBoundary = out.provider.boundaryHash;
+    let nd = n;
+    let nr = Number(arg('--reviewer-nonce'));
+    if (!args.includes('--skip-deploy')) {
+      for (const name of ['ATBRegistryLogic', 'ATBJournalPosting', 'ATBJournalSealing']) await sign(deployer, `deploy ${name}`, nd++, null, artifact(name, 'libraries').bytecode);
+      await sign(deployer, 'deploy ATBRegistry', nd++, null, link(Registry));
+      await sign(deployer, 'deploy ATBJournal', nd++, null, ethers.concat([link(Journal), ethers.AbiCoder.defaultAbiCoder().encode(['address'], [registryAddr])]));
+    }
+    await sign(deployer, 'registerChart', nd++, journalAddr, iJou.encodeFunctionData('registerChart', [loaded.accounts.map((a) => [a.accountId, a.nature, a.class, a.flags])]));
+    if (arg('--fund-reviewer')) await sign(deployer, 'fund reviewer', nd++, reviewer.address, '0x', ethers.parseEther(arg('--fund-reviewer')));
+    const buyerAuth = {
+      atb: '1.0', kind: 'reporting-authorization',
+      unit: { registry: AUF_UNIT_REGISTRY, unitId: Number(buyerUnit), version: 1, boundaryHash },
+      authorizationKind: 'delegated-by-controller',
+      issuer: `eip155:11155111:${reviewer.address}`,
+      grantedBy: `grantReporting by the Definition Controller eip155:11155111:${deployer.address}`,
+      scope: 'All rights and obligations of the Unit Definition version 1.',
+      validFrom: '2026-08-01T00:00:00Z',
+    };
+    const providerAuth = {
+      atb: '1.0', kind: 'reporting-authorization',
+      unit: { registry: AUF_UNIT_REGISTRY, unitId: Number(providerUnit), version: 1, boundaryHash: providerBoundary },
+      authorizationKind: 'definition-controller',
+      issuer: `eip155:11155111:${deployer.address}`,
+      grantedBy: 'Unit Definition version 1, authorities: financial-reporting',
+      scope: 'All rights and obligations of the Unit Definition version 1.',
+      validFrom: '2026-08-01T00:00:00Z',
+    };
+    const runs = [
+      { name: 'case-8a-metered-escrow-buyer', streamId: 1n, unitId: buyerUnit, boundary: boundaryHash, auth: buyerAuth, kind: 'delegated-by-controller', authURI: 'ipfs://atb-evidence/r4/authorization-buyer.json' },
+      { name: 'case-8b-metered-escrow-provider', streamId: 2n, unitId: providerUnit, boundary: providerBoundary, auth: providerAuth, kind: 'definition-controller', authURI: 'ipfs://atb-evidence/r4/authorization-provider.json' },
+    ];
+    for (const r of runs) {
+      const journalDoc = JSON.parse(fs.readFileSync(path.join(ASSETS, 'vectors', 'cases', `${r.name}.journal.json`), 'utf8'));
+      journalDoc.stream.unit = { registry: AUF_UNIT_REGISTRY, unitId: Number(r.unitId), version: 1, boundaryHash: r.boundary };
+      journalDoc.stream.streamId = Number(r.streamId);
+      journalDoc.stream.authorization = { kind: r.kind, document: r.authURI };
+      r.policy = atb.policyOf(journalDoc, policies);
+      r.res = atb.resolveJournal(journalDoc, { chart, policy: r.policy });
+      if (r.res.violations.length) throw new Error(`${r.name}: violations ${JSON.stringify(r.res.violations)}`);
+      r.journalDoc = journalDoc;
+      r.authorizationHash = atb.canonicalHash(r.auth);
+      r.openInput = {
+        unit: { unitRegistry: AUF_UNIT_REGISTRY, unitId: r.unitId, unitVersion: 1, boundaryHash: r.boundary },
+        basis: atb.BASIS.self, measurement: atb.MEASUREMENT.financial, authorizationKind: atb.AUTHORIZATION[r.kind],
+        policyId: atb.policyId(r.policy), unitOfAccount: atb.denominationId('USD'), openedFrom: atb.toUnix(journalDoc.stream.openedFrom),
+        authorizationHash: r.authorizationHash, authorizationURI: r.authURI, descriptorURI: `ipfs://atb-evidence/r4/${r.name}/stream.json`, journal: journalAddr,
+      };
+    }
+    // case 8a: the controller grants the reviewer key (the event names the controller); the delegate keeps the buyer's books
+    await sign(deployer, 'grantReporting reviewer (buyer unit)', nd++, registryAddr, iReg.encodeFunctionData('grantReporting', [AUF_UNIT_REGISTRY, buyerUnit, reviewer.address, true]));
+    const [a, b] = runs;
+    await sign(reviewer, 'openStream 1 (case 8a, kind 2)', nr++, registryAddr, iReg.encodeFunctionData('openStream', [a.openInput]));
+    await sign(reviewer, 'initStream 1', nr++, journalAddr, iJou.encodeFunctionData('initStream', [a.streamId, loaded.chartId]));
+    await replay(reviewer, () => nr++, a.streamId, a.name, a.res, a.journalDoc, a.boundary, 'ipfs://atb-evidence/r4');
+    // case 8b: the provider's controller keeps its own books under kind 1
+    await sign(deployer, 'openStream 2 (case 8b, kind 1)', nd++, registryAddr, iReg.encodeFunctionData('openStream', [b.openInput]));
+    await sign(deployer, 'initStream 2', nd++, journalAddr, iJou.encodeFunctionData('initStream', [b.streamId, loaded.chartId]));
+    await replay(deployer, () => nd++, b.streamId, b.name, b.res, b.journalDoc, b.boundary, 'ipfs://atb-evidence/r4');
+    out.expected = {
+      buyerUnit: buyerUnit.toString(), providerUnit: providerUnit.toString(), delegate: reviewer.address, controller: deployer.address, chartId: loaded.chartId,
+      grantEvent: { unitRegistry: AUF_UNIT_REGISTRY, unitId: buyerUnit.toString(), account: reviewer.address, controller: deployer.address, allowed: true },
+      streams: runs.map((r) => ({
+        case: r.name, streamId: r.streamId.toString(), unitId: r.unitId.toString(), authorization: r.auth, authorizationHash: r.authorizationHash, policy: r.policy.id, policyId: atb.policyId(r.policy),
+        openInput: plain(r.openInput),
+        postingHashes: r.res.postings.map((p) => ({ ref: p.ref, postingHash: p.hash })),
+        closes: r.res.closes.map((c) => ({ periodIndex: c.periodIndex, version: c.version, closeHash: c.closeHash, documentHash: c.documentHash, authorizationVerified: c.document.authorization.verified, basis: c.document.authorization.basis, fields: plain(c.fields), document: plain(c.document) })),
+      })),
     };
   } else if (phase === 'C0') {
     await sign(deployer, 'registerUnit (revision 1 evidence unit)', n++, AUF_UNIT_REGISTRY, iAuf.encodeFunctionData('registerUnit', [deployer.address, boundaryHash, 'ipfs://atb-evidence/r1/unit-definition.json', []]));

@@ -1,0 +1,512 @@
+{
+  "atb": "1.0",
+  "kind": "period-close",
+  "stream": {
+    "streamId": "1",
+    "unit": {
+      "registry": "0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8",
+      "unitId": 35,
+      "version": 1,
+      "boundaryHash": "0x44e2ccaae9003d48fadd6731fff7ca21c6b03c2e8d6bf183b2775e75827e9f07",
+      "boundaryLabel": "0x44e2ccaae9003d48fadd6731fff7ca21c6b03c2e8d6bf183b2775e75827e9f07"
+    },
+    "basis": "self",
+    "measurement": "financial",
+    "unitOfAccount": "USD",
+    "amountDecimals": 2,
+    "policy": "atb:policy:base-usd-accrual-fifo@1",
+    "policyId": "0xd1c09c9f3e560686fa1340d4237be2e74e86a340c63a0a0d865817561ef3dcf9",
+    "policyProfile": {
+      "kind": "base",
+      "name": "USD, accrual, FIFO cost lots"
+    },
+    "chart": "atb:chart:base@1",
+    "chartId": "0x6d5bb82f9c9858164fb30ebbd9cfd24fab67b67824bf4a31e8f611d2132fdf5e"
+  },
+  "period": {
+    "index": 1,
+    "version": 1,
+    "start": 1785542400,
+    "end": 1788220800,
+    "activity": "active"
+  },
+  "succession": {
+    "prevCloseHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "revises": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "unitVersion": 1,
+  "boundaryHash": "0x44e2ccaae9003d48fadd6731fff7ca21c6b03c2e8d6bf183b2775e75827e9f07",
+  "journalCutoff": 3,
+  "roots": {
+    "journalRoot": "0xeef45ecced7bada05b59a36178aa463103473344c392d44d96e90844dd10fe43",
+    "trialBalanceRoot": "0x74b0167410415c9732126201f92c1cc17d59322aa64122960aa9924fc499fdd1",
+    "quantityRoot": "0x618b314f07baa8245f89c7a70e321c4a2dddc29cd76f2f7571bfda202b4e7e29",
+    "lotTableRoot": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "totals": {
+    "postingCount": 3,
+    "debitTotal": "46000",
+    "creditTotal": "46000"
+  },
+  "trialBalance": [
+    {
+      "account": "5020",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1050",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "4100",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "2300",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "4000",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "4030",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "3000",
+      "opening": "0",
+      "debit": "0",
+      "credit": "30000",
+      "closing": "-30000"
+    },
+    {
+      "account": "1500",
+      "opening": "0",
+      "debit": "10000",
+      "credit": "0",
+      "closing": "10000"
+    },
+    {
+      "account": "2200",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1110",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "5300",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "4010",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1310",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1010",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "5030",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "2000",
+      "opening": "0",
+      "debit": "0",
+      "credit": "6000",
+      "closing": "-6000"
+    },
+    {
+      "account": "4200",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "2020",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "2100",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "4900",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1400",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "5200",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "5040",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "5100",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "5900",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1100",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "9900",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "4020",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "3900",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "2010",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "2150",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1120",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1000",
+      "opening": "0",
+      "debit": "30000",
+      "credit": "10000",
+      "closing": "20000"
+    },
+    {
+      "account": "3100",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1210",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "5010",
+      "opening": "0",
+      "debit": "6000",
+      "credit": "0",
+      "closing": "6000"
+    },
+    {
+      "account": "9000",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1150",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1300",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "1200",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    },
+    {
+      "account": "5000",
+      "opening": "0",
+      "debit": "0",
+      "credit": "0",
+      "closing": "0"
+    }
+  ],
+  "quantityRegister": [
+    {
+      "accountId": "0x173bb80bf7ae3dde444a25d8c84de4e84891034d416e0f0ffbc56cab6043ec24",
+      "seriesId": "0x2fa398e5eecc5bbf0f27c87432af388fa43ef92e2f10a2d0dabf9d6a5bb42732",
+      "opening": "0",
+      "in": "0",
+      "out": "0",
+      "mint": "0",
+      "burn": "0",
+      "adjust": "0",
+      "internalNet": "100000000",
+      "closing": "100000000"
+    },
+    {
+      "accountId": "0xd63087bea9f1800eed943829fc1d61e7869764805baa3259078c1caf3d4f5a48",
+      "seriesId": "0x2fa398e5eecc5bbf0f27c87432af388fa43ef92e2f10a2d0dabf9d6a5bb42732",
+      "opening": "0",
+      "in": "300000000",
+      "out": "0",
+      "mint": "0",
+      "burn": "0",
+      "adjust": "0",
+      "internalNet": "-100000000",
+      "closing": "200000000"
+    }
+  ],
+  "statements": {
+    "position": {
+      "assets": {
+        "1000": {
+          "name": "Funds, free",
+          "line": "funds",
+          "amount": "200.00"
+        },
+        "1500": {
+          "name": "Assets pledged or escrowed",
+          "line": "restricted",
+          "amount": "100.00"
+        }
+      },
+      "liabilities": {
+        "2000": {
+          "name": "Payables, model and compute providers",
+          "line": "payables",
+          "amount": "60.00"
+        }
+      },
+      "netAssets": {
+        "3000": {
+          "name": "Contributed capital",
+          "line": "contributed",
+          "amount": "300.00"
+        },
+        "accumulatedResults": {
+          "name": "Accumulated results (result accounts kept open)",
+          "amount": "-60.00"
+        }
+      },
+      "totals": {
+        "assets": "300.00",
+        "liabilities": "60.00",
+        "netAssets": "240.00"
+      }
+    },
+    "result": {
+      "income": {},
+      "expenses": {
+        "5010": {
+          "name": "Compute expense",
+          "line": "operating-expense",
+          "amount": "60.00"
+        }
+      },
+      "totals": {
+        "income": "0.00",
+        "expenses": "60.00",
+        "netResult": "-60.00"
+      }
+    },
+    "flows": {
+      "cashScope": [
+        "1000",
+        "1050"
+      ],
+      "opening": "0.00",
+      "carriedIn": "300.00",
+      "operating": "-100.00",
+      "investing": "0.00",
+      "financing": "0.00",
+      "closing": "200.00",
+      "lines": {
+        "operating": [
+          {
+            "posting": "c8a-p1",
+            "amount": "-100.00"
+          }
+        ],
+        "carriedIn": [
+          {
+            "posting": "c8a-p0",
+            "amount": "300.00"
+          }
+        ]
+      },
+      "nonCashSupport": "0.00"
+    },
+    "netAssetsChange": {
+      "opening": "0.00",
+      "carriedIn": "300.00",
+      "contributionsCash": "0.00",
+      "contributionsNonCash": "0.00",
+      "contributionsOther": "0.00",
+      "distributions": "0.00",
+      "boundaryAdjustments": "0.00",
+      "netResult": "-60.00",
+      "closing": "240.00"
+    }
+  },
+  "notes": {
+    "rightsRestrictionsCommitments": {
+      "determinable": true,
+      "ownedFree": "200.00",
+      "ownedRestricted": "100.00",
+      "heldForOthers": "0.00",
+      "owedForFundsHeld": "0.00",
+      "futureDelivery": "0.00"
+    },
+    "externalSupport": {
+      "cashContributions": [],
+      "obligationsSettled": [],
+      "freeResources": []
+    },
+    "capacity": [],
+    "measurementGaps": [],
+    "disclosureGaps": [],
+    "coverage": null,
+    "consolidation": null
+  },
+  "lotTable": {
+    "method": "fifo",
+    "accounts": [
+      "1400"
+    ],
+    "rows": [],
+    "disposals": [],
+    "tieOut": [
+      {
+        "account": "1400",
+        "lotCost": "0",
+        "balance": "0",
+        "ties": true
+      }
+    ]
+  },
+  "indicators": {
+    "freeLiquidFunds": "200.00",
+    "operatingNetCash": "-100.00",
+    "runwayPeriods": "2.00",
+    "externalSupport": {
+      "cash": "0.00",
+      "nonCash": "0.00",
+      "freeResources": 0
+    },
+    "coverage": "0.0000",
+    "note": "Ratios are omitted when a denominator is zero or a measurement gap affects the period."
+  },
+  "authorization": {
+    "kind": "delegated-by-controller",
+    "verified": true,
+    "basis": "verified-onchain",
+    "document": "ipfs://atb-evidence/r4/authorization-buyer.json"
+  }
+}

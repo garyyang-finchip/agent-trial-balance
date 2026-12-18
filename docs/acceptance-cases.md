@@ -121,3 +121,26 @@ A reporting agent opens a Self stream under a delegation of the Definition Contr
 | the new controller grants the same agent | October | true | `verified-onchain` |
 
 A reporting grant is recorded under the controller that made it and counts only while that account controls the Unit. After the change of controller the agent can no longer open a new stream under the old grant, and `isReportingDelegate` returns false until the new controller grants it; if control returned to the former controller, its grant would count again. Both points are exercised in `test/registry.test.js`.
+
+## Case 8: a metered service settled from escrow after the period
+
+**8a, the buyer.** Opening balance 300 USDC. On 20 August the buyer escrows 100 USDC for GPU compute metered at 0.01 USD per GPU-second; a dispute window follows each monthly meter attestation.
+
+| Step | Period | Posting | Amounts |
+|---|---|---|---|
+| escrow deposit | August | normal, operating | escrow `1500` +100 / free funds `1000` -100 |
+| August usage, 6,000 GPU-seconds (metered record) | August | normal | compute expense `5010` +60 / payable `2000` -60 |
+| dispute upheld for 500 GPU-seconds (metered record) | September | kind 2, `corr:c8-dispute-500s` | payable +5 / compute expense -5 |
+| escrow releases 55 to the provider | September | normal, USDC out | payable +55 / escrow -55 |
+| escrow returns 45 | September | normal, operating | free funds +45 / escrow -45 |
+
+| Close | Result | Operating flows | Free funds | Escrow | Payable |
+|---|---|---|---|---|---|
+| August v1 | -60 | -100 | 200 | 100 | 60 |
+| September v1 | +5 | +45 | 245 | 0 | 0 |
+
+August is not revised: the refund is new information of September. A revision would be for an error in information available at the August close, such as a misread attestation.
+
+**8b, the provider.** Opening balance 500 USDC. In August the provider delivers the 6,000 GPU-seconds and pays 20 USDC for its own capacity; while the dispute window is open the consideration is conditional and no income is recognized. On 10 September escrow releases 55 USDC for 5,500 GPU-seconds: service income `4010` of 55, measured by the metered record, operating inflow 55. August result -20, September +55.
+
+A reader recomputes every metered amount from quantity, rate and rounding; `tools/test/atb.test.js` checks that a record giving 61.00 for a posting of 60.00 is reported (`MeteredAmountMismatch`), as is a record naming an account the posting does not touch (`MeteredAccountMissing`).

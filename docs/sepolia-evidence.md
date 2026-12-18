@@ -134,3 +134,38 @@ node -e "const a=require('./tools/lib/atb');console.log(a.canonicalHash(require(
 ```
 
 The controller-b key `0xB577126a7DFbc6ae9df5E97970aDd7eb51596F6E` was generated for this run only.
+
+## Revision 4 run (2026-12-19)
+
+Revision 4 adds the controller to the `ReportingGranted` event, which changes the registry's bytecode, so the contracts were deployed again. All five are Sourcify exact matches (creation and runtime bytecode), compiled from `assets/erc-8548/contracts/`. Interface identifiers are unchanged (`supportsInterface(0x986b9828)` and `supportsInterface(0x67aba376)` return true).
+
+| Contract | Address |
+|---|---|
+| `ATBRegistryLogic` (library) | `0xaE4f13Ad75d8CF8a46049d5D301050A8BF73993B` |
+| `ATBJournalPosting` (library) | `0xE3Da11c9C400780de371Baf36999C31452723523` |
+| `ATBJournalSealing` (library) | `0x34bb462d827CCc0D63D0b800286154A723aDc58f` |
+| `ATBRegistry` | `0xD6da2AC324e8E3B473464A0606ef48EcB396AC00` |
+| `ATBJournal` | `0x40b28eddad16Fc9Bb97891567CE82d1174150140` |
+
+The buyer and the provider of case 8 are two Units of their own, both registered by the deployer: Unit 35 (buyer, `deployments/sepolia/r4/unit-definition-buyer.json`, boundary hash `0x44e2ccaa...9f07`) and Unit 36 (provider, `deployments/sepolia/r4/unit-definition-provider.json`, boundary hash `0xbd362680...ecf5`). 26 transactions in blocks 12365384 to 12365442, 98.8 M gas; the full record is `deployments/sepolia-r4.json` and the close documents are in `deployments/sepolia/r4/`.
+
+**The event.** The deployer, Definition Controller of Unit 35, called `grantReporting(Unit 35, 0xbdC3298cc3bF3612d475535688eA79C8f4670A02, true)` (transaction `0x7f6532d0...19ec`, block 12365425). The log carries the three indexed fields as topics (unit registry, Unit 35, reviewer) and, in its data, `controller = 0x17aB67E63c3881B095fe507B364Ca69e728B60ab` and `allowed = true`.
+
+**Case 8a on Unit 35, kind 2.** The reviewer key, whose grant emitted that event, opened stream 1 (verified at opening) and replayed acceptance case 8a: escrow deposit, metered accrual of 6,000 GPU-seconds, close of August; estimate change for 500 GPU-seconds (kind 2), release of 55 and return of 45, close of September.
+
+**Case 8b on Unit 36, kind 1.** The deployer opened stream 2 as Definition Controller and replayed acceptance case 8b: capacity paid in August with no income, close of August; release of 55 recognized as service income, close of September.
+
+| Stream / period | Close hash | `authorizationVerified` | Basis | Readback of `closingOf` |
+|---|---|---|---|---|
+| 1 / Aug 2026 | `0x5a141b6d...71b5` | true | `verified-onchain` | 1000: 200.00, 1500: 100.00, 2000: -60.00, 5010: 60.00 |
+| 1 / Sep 2026 | `0xf1141313...5cd3` | true | `verified-onchain` | 1000: 245.00, 1500: 0.00, 2000: 0.00 |
+| 2 / Aug 2026 | `0x385bb5ea...1674` | true | `verified-onchain` | 1000: 480.00 |
+| 2 / Sep 2026 | `0xc8035ce0...aa90` | true | `verified-onchain` | 1000: 535.00, 4010: -55.00 |
+
+All on-chain fields of the four closes (document hash, roots, totals, succession, posting count) equal the reader's values; the trial balance and quantity roots equal the vectors of cases 8a and 8b (journal roots and close hashes differ because the stream ids and the Units differ). The August closes stay version 1: the refund is posted in September.
+
+Read back at block 12365446: `latestClose(s, p)` = the close hash for both streams and both periods, `isReportingDelegate(Unit 35, reviewer)` = true, `isReportingDelegate(Unit 36, reviewer)` = false, `streamCount()` = 2.
+
+```
+node -e "const a=require('./tools/lib/atb');for(const f of ['unit-definition-buyer','unit-definition-provider','authorization-buyer','authorization-provider'])console.log(f,a.canonicalHash(require('./deployments/sepolia/r4/'+f+'.json')));for(const c of ['case-8a-metered-escrow-buyer','case-8b-metered-escrow-provider'])for(const p of [1,2]){const d=require('./deployments/sepolia/r4/'+c+'.close-'+p+'-v1.json');console.log(c,p,d.authorization.basis,a.canonicalHash(d))}"
+```

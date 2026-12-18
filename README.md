@@ -4,7 +4,7 @@ Reference repository of **ERC-8548: Agent Trial Balance** (Draft): how an AIFi U
 
 - ERC text: [`ERCS/erc-8548.md`](ERCS/erc-8548.md) (ethereum/ERCs PR [#2323](https://github.com/ethereum/ERCs/pull/2323))
 - Reference contracts: [`assets/erc-8548/contracts/`](assets/erc-8548/contracts) — `ATBRegistry` (Tier A) and `ATBJournal` (Tier B), with their logic in the linked libraries `ATBRegistryLogic`, `ATBJournalPosting` and `ATBJournalSealing`
-- Schemas, profiles (Base Chart v1 and three base policy profiles), vectors (sixteen acceptance-case journals with expected closes) and examples: [`assets/erc-8548/`](assets/erc-8548)
+- Schemas, profiles (Base Chart v1 and three base policy profiles), vectors (eighteen acceptance-case journals with expected closes) and examples: [`assets/erc-8548/`](assets/erc-8548)
 - Reference reader (replays a journal into closes): [`tools/lib/atb.js`](tools/lib/atb.js), CLI [`tools/resolve.js`](tools/resolve.js)
 - Design notes, acceptance cases, Magicians post and filing steps: [`docs/`](docs)
 
@@ -43,10 +43,10 @@ docs/                                 design notes, acceptance cases, Magicians 
 ```
 npm ci
 npm run compile          # solc 0.8.28 (solc-js from npm; no compiler download)
-npm test                 # 49 Hardhat tests, including the on-chain replay of all sixteen cases
+npm test                 # 51 Hardhat tests, including the on-chain replay of all eighteen cases
 npm run vectors:check    # rebuilds the vectors from the journals and compares
 npm run validate         # JSON Schema validation of profiles, journals and close documents
-npm run test:tools       # reader unit tests (lots, flags, finality, authorization basis, profiles)
+npm run test:tools       # reader unit tests (lots, flags, finality, authorization basis, profiles, metered amounts)
 npm run lint:erc         # eipw on the ERC text
 npm run check            # all of the above
 ```
@@ -73,6 +73,8 @@ The registry and the journal delegate their state-changing logic to three linked
 | 5b | March closed while February is affected | Feb v1 and Mar v1 provisional from 10 March, overdue from 9 April, final after re-issue |
 | 6 | a delegation revoked, granted again, then the stream rotated to an unapproved key | closes verified, lapsed, verified, lapsed |
 | 7 | a delegation across a change of the Unit's controller, then granted by the new controller | closes verified, lapsed, verified |
+| 8a | metered compute escrowed by a buyer, settled after the period with a partial refund | Aug expense 60 by the meter, operating -100; Sep estimate change +5 (kind 2), operating +45; Aug not revised |
+| 8b | the provider of case 8a | Aug result -20 (no income while the consideration is conditional); Sep service income 55 on release |
 
 ```
 node tools/resolve.js assets/erc-8548/vectors/cases/case-5-restatement-and-replay.journal.json

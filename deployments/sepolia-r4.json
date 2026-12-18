@@ -1,0 +1,454 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "run": "revision 4 (ReportingGranted names the controller; metered services settled from escrow, cases 8a and 8b)",
+  "date": "2026-12-19",
+  "deployer": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+  "contracts": {
+    "ATBRegistryLogic": "0xaE4f13Ad75d8CF8a46049d5D301050A8BF73993B",
+    "ATBJournalPosting": "0xE3Da11c9C400780de371Baf36999C31452723523",
+    "ATBJournalSealing": "0x34bb462d827CCc0D63D0b800286154A723aDc58f",
+    "ATBRegistry": "0xD6da2AC324e8E3B473464A0606ef48EcB396AC00",
+    "ATBJournal": "0x40b28eddad16Fc9Bb97891567CE82d1174150140",
+    "sourcify": "exact_match (creation and runtime) for all five",
+    "compiledFrom": "assets/erc-8548/contracts/",
+    "note": "new deployment: the ReportingGranted event names the controller that made or withdrew the grant"
+  },
+  "erc8454": {
+    "unitRegistry": "0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8",
+    "assertionRegistry": "0xC4f30AfAFFC9E5a7bDEd58c411B87ABe3FBbEd00"
+  },
+  "units": [
+    {
+      "role": "buyer (case 8a)",
+      "unitId": 35,
+      "version": 1,
+      "boundaryHash": "0x44e2ccaae9003d48fadd6731fff7ca21c6b03c2e8d6bf183b2775e75827e9f07",
+      "definition": "deployments/sepolia/r4/unit-definition-buyer.json",
+      "registeredBy": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+      "registerTx": "0xa99d77c22e6f9c48d0b0f915bacb8c1fe1b8ba0c6b6033aae1c73a3f4abacae2",
+      "controller": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    },
+    {
+      "role": "provider (case 8b)",
+      "unitId": 36,
+      "version": 1,
+      "boundaryHash": "0xbd36268048eeb1b0d44d7549560994e7faa917a0b76e121add48eb2cfaa8ecf5",
+      "definition": "deployments/sepolia/r4/unit-definition-provider.json",
+      "registeredBy": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+      "registerTx": "0x5a105163d7289307b92440a9a8822a0c6d23dcc2706fd70f1040f2cffb282b85",
+      "controller": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "grant": {
+    "tx": "0x7f6532d08ec388ac9000e89fac8c229411eec948701bfcc2ebd6f839ab1719ec",
+    "block": 12365425,
+    "event": "ReportingGranted(address indexed unitRegistry, uint256 indexed unitId, address indexed account, address controller, bool allowed)",
+    "topic0": "0x6615c63d6c010fd44f0ac9a097c5254c8c24e190a20d0cf3e1638c4209e6ac77",
+    "emitter": "0xD6da2AC324e8E3B473464A0606ef48EcB396AC00",
+    "decoded": {
+      "unitRegistry": "0xE4EcAf6f87A700962f33AAa1A8f4B8e02FA180f8",
+      "unitId": 35,
+      "account": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "controller": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+      "allowed": true
+    },
+    "data": "0x00000000000000000000000017ab67e63c3881b095fe507b364ca69e728b60ab0000000000000000000000000000000000000000000000000000000000000001"
+  },
+  "streams": [
+    {
+      "streamId": 1,
+      "case": "case-8a-metered-escrow-buyer",
+      "unitId": 35,
+      "authorizationKind": "delegated-by-controller",
+      "openedBy": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "openedAt": 1797630756,
+      "verifiedAtOpening": true,
+      "authorizationHash": "0x877e1eb858a399a1ed661c58b3add2f144713101ae6136f4f141fcd8923e4489",
+      "authorization": "deployments/sepolia/r4/authorization-buyer.json",
+      "policy": "atb:policy:base-usd-accrual-fifo@1",
+      "policyId": "0xd1c09c9f3e560686fa1340d4237be2e74e86a340c63a0a0d865817561ef3dcf9",
+      "chartId": "0x6d5bb82f9c9858164fb30ebbd9cfd24fab67b67824bf4a31e8f611d2132fdf5e",
+      "periodCount": 2,
+      "postingHashes": [
+        {
+          "ref": "c8a-p0",
+          "postingHash": "0xb6f796528f1df7c4d55abfb65089ff2413943276689d68302c5182ad6256dfc1"
+        },
+        {
+          "ref": "c8a-p1",
+          "postingHash": "0xef4cd446ef7f4a178671fcdf230c1c0f78a551e006c8d57227399b1d8071e069"
+        },
+        {
+          "ref": "c8a-p2",
+          "postingHash": "0xb13a60c35493ebb315a618eec1e6a9efcacad21b90a71c283c3488f7e8ebecb0"
+        },
+        {
+          "ref": "c8a-p3",
+          "postingHash": "0x51f6d5f276a93f7f4fa2ee7a23c3f8e38cde777e096613393f3cb4a927566bb3"
+        },
+        {
+          "ref": "c8a-p4",
+          "postingHash": "0x1eef284bcf5521617b27d802234eb879c6f535f7e6502d5b406d81d1015c2fc7"
+        },
+        {
+          "ref": "c8a-p5",
+          "postingHash": "0x3cb77b6ad1b8b0089ab9787b28e755a795cf8307e5f07c6e733a7cb2c8dcb784"
+        }
+      ]
+    },
+    {
+      "streamId": 2,
+      "case": "case-8b-metered-escrow-provider",
+      "unitId": 36,
+      "authorizationKind": "definition-controller",
+      "openedBy": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+      "openedAt": 1797630888,
+      "verifiedAtOpening": true,
+      "authorizationHash": "0x4d18cc49876915d3e49583f364c13f736698864bd8a3a4751c0c757b1ec9c7b5",
+      "authorization": "deployments/sepolia/r4/authorization-provider.json",
+      "policy": "atb:policy:base-usd-accrual-fifo@1",
+      "policyId": "0xd1c09c9f3e560686fa1340d4237be2e74e86a340c63a0a0d865817561ef3dcf9",
+      "chartId": "0x6d5bb82f9c9858164fb30ebbd9cfd24fab67b67824bf4a31e8f611d2132fdf5e",
+      "periodCount": 2,
+      "postingHashes": [
+        {
+          "ref": "c8b-p0",
+          "postingHash": "0xa8fff1fd3c7d028bbe62179cf2c54b12aa05da526f76295e7babe438184b3aeb"
+        },
+        {
+          "ref": "c8b-p1",
+          "postingHash": "0x407e7da8151da32cd6509bbfd4409b14e4e4a22cc82f074c8b145bea2a1ca62b"
+        },
+        {
+          "ref": "c8b-p2",
+          "postingHash": "0xb96bf92b4e6e269af7643bd65e3d71bcca58ec5788e87ffa36a98ddc7275b503"
+        }
+      ]
+    }
+  ],
+  "closes": [
+    {
+      "streamId": "1",
+      "case": "case-8a-metered-escrow-buyer",
+      "periodIndex": 1,
+      "version": 1,
+      "closeHash": "0x5a141b6d5cd21cf375ba40c2701b2bd195140ad75a1213e3e1e848bf1eb671b5",
+      "documentHash": "0xf4a1210b3ee3360473854a3c7ff672f466581499c3f694b820e8318e25a6e7c1",
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "closedAt": 1797630828,
+      "authorizationVerified": true,
+      "basis": "verified-onchain",
+      "prevCloseHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "journalRoot": "0xeef45ecced7bada05b59a36178aa463103473344c392d44d96e90844dd10fe43",
+      "trialBalanceRoot": "0x74b0167410415c9732126201f92c1cc17d59322aa64122960aa9924fc499fdd1",
+      "quantityRoot": "0x618b314f07baa8245f89c7a70e321c4a2dddc29cd76f2f7571bfda202b4e7e29",
+      "totals": "46000 = 46000",
+      "tx": "0x2087efdac974a8c159fae6e60e958acba8b667c63a2574c6619b257509a4de52",
+      "document": "deployments/sepolia/r4/case-8a-metered-escrow-buyer.close-1-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    },
+    {
+      "streamId": "1",
+      "case": "case-8a-metered-escrow-buyer",
+      "periodIndex": 2,
+      "version": 1,
+      "closeHash": "0xf1141313b32dededd5885b6b9ac495e3bc9ff485bab2cbf742990acd25485cd3",
+      "documentHash": "0x71cb1dfd4d9db33a115aee69231951991a1881c3105006cba9249fe8875ab32a",
+      "issuer": "0xbdC3298cc3bF3612d475535688eA79C8f4670A02",
+      "closedAt": 1797630876,
+      "authorizationVerified": true,
+      "basis": "verified-onchain",
+      "prevCloseHash": "0x5a141b6d5cd21cf375ba40c2701b2bd195140ad75a1213e3e1e848bf1eb671b5",
+      "journalRoot": "0xa53b558af14b51671584cf81bfe76f920f714052ae24d479dc42fbc710c738c7",
+      "trialBalanceRoot": "0x864fa839b3bf94bc8d1f50009f480e8242b7e968067daa0e3ee737521ba27cb8",
+      "quantityRoot": "0x526f421f3bc666e9dbe5d2a30939cedcdb14530344cb09da94acc459854bc5c4",
+      "totals": "10500 = 10500",
+      "tx": "0x29088df420c1cc4fbc3d6c0b2b6670117d9ee62ef775c40d7e923b2e9c3c7cc4",
+      "document": "deployments/sepolia/r4/case-8a-metered-escrow-buyer.close-2-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    },
+    {
+      "streamId": "2",
+      "case": "case-8b-metered-escrow-provider",
+      "periodIndex": 1,
+      "version": 1,
+      "closeHash": "0x385bb5eaa573c87fd5f00baacb4628b35f8ccb0737c2086d2aa8740984521674",
+      "documentHash": "0xa568e9176db22fce70e4d86924754df6797c473da9b53281e31b1e27b4dd0807",
+      "issuer": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+      "closedAt": 1797630936,
+      "authorizationVerified": true,
+      "basis": "verified-onchain",
+      "prevCloseHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "journalRoot": "0x3803a6b20ac6c93548e6220c761e00c10e566480601c9be267230e8bae73fafc",
+      "trialBalanceRoot": "0x714bc2473f7350c564dbda4525ae9c17f0d07ca39963ef0eb9af719978649dab",
+      "quantityRoot": "0x3c196f51f72c373aceacdcb30bf16ab78c0a63a2b8867fc9c27b19397c8db302",
+      "totals": "52000 = 52000",
+      "tx": "0x6fca7f62173c1203fb7f1cc37f39572463aa924a0f8c1270e7060fded82a9b37",
+      "document": "deployments/sepolia/r4/case-8b-metered-escrow-provider.close-1-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    },
+    {
+      "streamId": "2",
+      "case": "case-8b-metered-escrow-provider",
+      "periodIndex": 2,
+      "version": 1,
+      "closeHash": "0xc8035ce0b3c30de50cebaf90b90b8eb2825cf0239f5b3752e7916329dfccaa90",
+      "documentHash": "0x42c15f054c650bc23ffa05a41b0cfaa1e99bb2239633704203f10a4b93f8fa42",
+      "issuer": "0x17aB67E63c3881B095fe507B364Ca69e728B60ab",
+      "closedAt": 1797630960,
+      "authorizationVerified": true,
+      "basis": "verified-onchain",
+      "prevCloseHash": "0x385bb5eaa573c87fd5f00baacb4628b35f8ccb0737c2086d2aa8740984521674",
+      "journalRoot": "0xb96bf92b4e6e269af7643bd65e3d71bcca58ec5788e87ffa36a98ddc7275b503",
+      "trialBalanceRoot": "0x5c058f4ce96ac924bdf1bfe56706dd927d834ca013aa13d86df55fafdea06537",
+      "quantityRoot": "0x313c1bd73cf70806d88e9a7c4b13cd559c8a87aa0fa177c9d00b7bd5e1ef447f",
+      "totals": "5500 = 5500",
+      "tx": "0x9a07d97e617f637838287525544c716d3fb84b76d41391e8c660d5c24835dc85",
+      "document": "deployments/sepolia/r4/case-8b-metered-escrow-provider.close-2-v1.json",
+      "sameAsVector": {
+        "trialBalanceRoot": true,
+        "quantityRoot": true,
+        "authorizationVerified": true
+      }
+    }
+  ],
+  "readBack": {
+    "block": 12365446,
+    "streamCount": 2,
+    "isReportingDelegate": {
+      "Unit 35, reviewer": true,
+      "Unit 36, reviewer": false
+    },
+    "latestClose": {
+      "1:1": "0x5a141b6d5cd21cf375ba40c2701b2bd195140ad75a1213e3e1e848bf1eb671b5",
+      "1:2": "0xf1141313b32dededd5885b6b9ac495e3bc9ff485bab2cbf742990acd25485cd3",
+      "2:1": "0x385bb5eaa573c87fd5f00baacb4628b35f8ccb0737c2086d2aa8740984521674",
+      "2:2": "0xc8035ce0b3c30de50cebaf90b90b8eb2825cf0239f5b3752e7916329dfccaa90"
+    },
+    "closingOf": {
+      "1:1:1000": "200.00",
+      "1:1:1500": "100.00",
+      "1:1:2000": "-60.00",
+      "1:1:5010": "60.00",
+      "1:2:1000": "245.00",
+      "1:2:1500": "0.00",
+      "1:2:2000": "0.00",
+      "2:1:1000": "480.00",
+      "2:2:1000": "535.00",
+      "2:2:4010": "-55.00"
+    },
+    "supportsInterface": {
+      "IATBRegistry 0x986b9828": true,
+      "IATBJournal 0x67aba376": true
+    }
+  },
+  "transactions": [
+    {
+      "label": "registerUnit (revision 4 buyer unit)",
+      "hash": "0xa99d77c22e6f9c48d0b0f915bacb8c1fe1b8ba0c6b6033aae1c73a3f4abacae2",
+      "status": "0x1",
+      "block": 12365384,
+      "gasUsed": 699063
+    },
+    {
+      "label": "registerUnit (revision 4 provider unit)",
+      "hash": "0x5a105163d7289307b92440a9a8822a0c6d23dcc2706fd70f1040f2cffb282b85",
+      "status": "0x1",
+      "block": 12365385,
+      "gasUsed": 699111
+    },
+    {
+      "label": "deploy ATBRegistryLogic",
+      "hash": "0x1c3519d2dbc7fda15a5d773e9d6b6150b7f7811018f8c93d8bc114276b788008",
+      "status": "0x1",
+      "block": 12365415,
+      "gasUsed": 14786003,
+      "contractAddress": "0xaE4f13Ad75d8CF8a46049d5D301050A8BF73993B"
+    },
+    {
+      "label": "deploy ATBJournalPosting",
+      "hash": "0x5c80033b132283bfa4b78580d238bd6e10dc85d1a6e225b1ee11e89897e08726",
+      "status": "0x1",
+      "block": 12365416,
+      "gasUsed": 11269706,
+      "contractAddress": "0xE3Da11c9C400780de371Baf36999C31452723523"
+    },
+    {
+      "label": "deploy ATBJournalSealing",
+      "hash": "0xcfbf56b83212ff5ef5f96072cc876c4839c93105034410ad3f826aa871f5d20c",
+      "status": "0x1",
+      "block": 12365417,
+      "gasUsed": 7230410,
+      "contractAddress": "0x34bb462d827CCc0D63D0b800286154A723aDc58f"
+    },
+    {
+      "label": "deploy ATBRegistry",
+      "hash": "0x285ec636866f3cfe694e856d2712481c4b088c095991428b3899c4eecfe5b9d6",
+      "status": "0x1",
+      "block": 12365418,
+      "gasUsed": 10318343,
+      "contractAddress": "0xD6da2AC324e8E3B473464A0606ef48EcB396AC00"
+    },
+    {
+      "label": "deploy ATBJournal",
+      "hash": "0x8b7db7f5d324dd3be66f4552b9941a945be97c9dcb3585f1fc326389f3979c62",
+      "status": "0x1",
+      "block": 12365419,
+      "gasUsed": 9445819,
+      "contractAddress": "0x40b28eddad16Fc9Bb97891567CE82d1174150140"
+    },
+    {
+      "label": "registerChart",
+      "hash": "0x9fe54a7eb8ee13248ea04918a70361f84fda2f964eac9f0622ee7fa79c032695",
+      "status": "0x1",
+      "block": 12365420,
+      "gasUsed": 13839688
+    },
+    {
+      "label": "grantReporting reviewer (buyer unit)",
+      "hash": "0x7f6532d08ec388ac9000e89fac8c229411eec948701bfcc2ebd6f839ab1719ec",
+      "status": "0x1",
+      "block": 12365425,
+      "gasUsed": 137765
+    },
+    {
+      "label": "openStream 1 (case 8a, kind 2)",
+      "hash": "0x79f1ac32c0307ef4cb0a3db33e1022971dd3a852d65b9b27c70dc59f91c42e75",
+      "status": "0x1",
+      "block": 12365426,
+      "gasUsed": 1939925
+    },
+    {
+      "label": "initStream 1",
+      "hash": "0x2ec143295c3c892f1f9264d8ee6773fea5bed004a6643e55e0612231777e8dc4",
+      "status": "0x1",
+      "block": 12365427,
+      "gasUsed": 173796
+    },
+    {
+      "label": "post c8a-p0",
+      "hash": "0x3e25f3483c8c33f2ac8cf459e228c3729c36166a19ddca6a0d48f54f481addf0",
+      "status": "0x1",
+      "block": 12365428,
+      "gasUsed": 1647103
+    },
+    {
+      "label": "post c8a-p1",
+      "hash": "0x4a3ba4cf91cd2a56ade5df6ccb61a39a445afe72735e76a0516dd61a7dda83d7",
+      "status": "0x1",
+      "block": 12365429,
+      "gasUsed": 1504216
+    },
+    {
+      "label": "post c8a-p2",
+      "hash": "0x22df280bf403362dba58a5d2a6e3a783559487a1a8fbc636d522bd3a42db4467",
+      "status": "0x1",
+      "block": 12365430,
+      "gasUsed": 774070
+    },
+    {
+      "label": "closePeriod 1/1",
+      "hash": "0x2087efdac974a8c159fae6e60e958acba8b667c63a2574c6619b257509a4de52",
+      "status": "0x1",
+      "block": 12365431,
+      "gasUsed": 4353210
+    },
+    {
+      "label": "post c8a-p3",
+      "hash": "0x6cd9d3b32ef3f7574d9ab62a8cb43a524661a05e2567f8f73ad9c78b39c2a21a",
+      "status": "0x1",
+      "block": 12365432,
+      "gasUsed": 786784
+    },
+    {
+      "label": "post c8a-p4",
+      "hash": "0xc42fcd41e0f4ddd85d64b13e66b45f5ccc4421a7ea848656cd1bc6ee6adf1ca6",
+      "status": "0x1",
+      "block": 12365433,
+      "gasUsed": 598053
+    },
+    {
+      "label": "post c8a-p5",
+      "hash": "0x4ae2c68fef94574d0e800fd4ef718a92038eeaaeb4ab993e14b7cf7f997fbd23",
+      "status": "0x1",
+      "block": 12365434,
+      "gasUsed": 720228
+    },
+    {
+      "label": "closePeriod 1/2",
+      "hash": "0x29088df420c1cc4fbc3d6c0b2b6670117d9ee62ef775c40d7e923b2e9c3c7cc4",
+      "status": "0x1",
+      "block": 12365435,
+      "gasUsed": 4152087
+    },
+    {
+      "label": "openStream 2 (case 8b, kind 1)",
+      "hash": "0xed4c9d440a46e287ebcad520730e37611bf8054ff43cc8448cce5fd69e17bd64",
+      "status": "0x1",
+      "block": 12365436,
+      "gasUsed": 1949728
+    },
+    {
+      "label": "initStream 2",
+      "hash": "0xfa0264dad3e982f80ec0af6c28571eb3daf7927dd52e7bb60f8aa56d5040323a",
+      "status": "0x1",
+      "block": 12365437,
+      "gasUsed": 175969
+    },
+    {
+      "label": "post c8b-p0",
+      "hash": "0xcc9c4d4ba83119fb15d1d65e49bf607b9095218393f1730688013910a0c761a2",
+      "status": "0x1",
+      "block": 12365438,
+      "gasUsed": 1649275
+    },
+    {
+      "label": "post c8b-p1",
+      "hash": "0x446c5599e0e70cecc531f410bb60a840411a27277deab66199ba460cccd12679",
+      "status": "0x1",
+      "block": 12365439,
+      "gasUsed": 807243
+    },
+    {
+      "label": "closePeriod 2/1",
+      "hash": "0x6fca7f62173c1203fb7f1cc37f39572463aa924a0f8c1270e7060fded82a9b37",
+      "status": "0x1",
+      "block": 12365440,
+      "gasUsed": 3999299
+    },
+    {
+      "label": "post c8b-p2",
+      "hash": "0x4df933f39c53516a7bd94b2748bc7b8840393d8b0ccd5424e862cb5c8f04df7c",
+      "status": "0x1",
+      "block": 12365441,
+      "gasUsed": 905759
+    },
+    {
+      "label": "closePeriod 2/2",
+      "hash": "0x9a07d97e617f637838287525544c716d3fb84b76d41391e8c660d5c24835dc85",
+      "status": "0x1",
+      "block": 12365442,
+      "gasUsed": 4224078
+    }
+  ],
+  "gasUsed": 98786731,
+  "notes": [
+    "The grant transaction emits ReportingGranted with the controller in its data: the deployer, Definition Controller of Unit 35, granted the reviewer key. Interface identifiers are unchanged (events are not part of them).",
+    "Case 8a runs on Unit 35 under kind 2, opened and closed by the reviewer key whose grant emitted the event; case 8b runs on Unit 36 under kind 1, by the deployer. The journals are the vectors of cases 8a and 8b with the stream bound to these Units.",
+    "All on-chain fields of the four closes (document hash, roots, totals, succession, posting count) equal the reader values; the trial balance and quantity roots equal the vectors (journal roots and close hashes differ because the stream ids and the Units differ)."
+  ],
+  "problems": []
+}

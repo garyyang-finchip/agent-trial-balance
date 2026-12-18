@@ -234,3 +234,40 @@ test('revision 3: a change of controller lapses a delegation; a grant by the new
   assert.deepEqual(res.closes.map((c) => c.document.authorization.basis), ['verified-onchain', 'lapsed', 'verified-onchain']);
   assert.deepEqual(res.closes.map((c) => c.document.authorization.verified), [true, false, true]);
 });
+
+test('metered amounts: quantity times rate under the stated rounding', () => {
+  const m = (quantity, rate, rounding) => atb.meteredAmount({ quantity, rate, rounding }, 2);
+  assert.equal(m('6000', '0.01', 'half-even'), 6000n);
+  assert.equal(m('0.125', '1', 'half-even'), 12n);
+  assert.equal(m('0.135', '1', 'half-even'), 14n);
+  assert.equal(m('0.125', '1', 'half-up'), 13n);
+  assert.equal(m('0.129', '1', 'down'), 12n);
+  assert.equal(m('1234567', '0.0000015', 'half-even'), 185n);
+});
+
+test('revision 4: a metered service settled from escrow after the period, for the buyer and the provider', () => {
+  const buyer = atb.resolveJournal(journalOf('case-8a-metered-escrow-buyer'), { chart, policy });
+  assert.equal(buyer.violations.length, 0);
+  assert.deepEqual(buyer.closes.map((c) => c.statements.result.totals.netResult), ['-60.00', '5.00']);
+  assert.deepEqual(buyer.closes.map((c) => c.statements.flows.operating), ['-100.00', '45.00']);
+  assert.deepEqual(buyer.closes.map((c) => c.version), [1, 1]); // the refund changes September, August is not revised
+  const provider = atb.resolveJournal(journalOf('case-8b-metered-escrow-provider'), { chart, policy });
+  assert.equal(provider.violations.length, 0);
+  assert.deepEqual(provider.closes.map((c) => c.statements.result.totals.netResult), ['-20.00', '55.00']);
+});
+
+test('revision 4: a metered record that does not give the posted amount is flagged', () => {
+  const j = journalOf('case-8a-metered-escrow-buyer');
+  const wrong = JSON.parse(JSON.stringify(j));
+  wrong.postings[2].measurement.metered.quantity = '6100'; // 61.00 recomputed, 60.00 posted
+  let errs = atb.resolveJournal(wrong, { chart, policy }).violations.map((v) => v.errors.join(',')).join(';');
+  assert.ok(errs.includes('MeteredAmountMismatch:5010'), errs);
+  const elsewhere = JSON.parse(JSON.stringify(j));
+  elsewhere.postings[2].measurement.metered.account = '4010'; // no leg on the account it names
+  errs = atb.resolveJournal(elsewhere, { chart, policy }).violations.map((v) => v.errors.join(',')).join(';');
+  assert.ok(errs.includes('MeteredAccountMissing:4010'), errs);
+  const split = JSON.parse(JSON.stringify(j));
+  const e = split.postings[2].measurement.metered;
+  split.postings[2].measurement.metered = [{ ...e, quantity: '4000' }, { ...e, class: 'h100-80gb', quantity: '1000', rate: '0.02' }];
+  assert.equal(atb.resolveJournal(split, { chart, policy }).violations.length, 0); // entries on one account add up: 40.00 + 20.00
+});

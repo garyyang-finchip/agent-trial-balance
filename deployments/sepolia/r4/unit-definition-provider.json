@@ -1,0 +1,44 @@
+{
+  "auf": "1.0",
+  "kind": "unit-definition",
+  "unit": {
+    "name": "ATB revision 4 evidence provider of metered compute",
+    "summary": "A compute provider that sells GPU-seconds metered per order and is paid from escrow after the dispute window.",
+    "tags": [
+      "provider",
+      "atb-evidence"
+    ]
+  },
+  "elements": [
+    {
+      "kind": "agent",
+      "ref": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "relations": [],
+  "ports": [
+    {
+      "id": "settlement",
+      "direction": "inout",
+      "class": "funds"
+    },
+    {
+      "id": "compute",
+      "direction": "out",
+      "class": "capacity"
+    }
+  ],
+  "authorities": [
+    {
+      "role": "definition-controller",
+      "account": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    },
+    {
+      "role": "financial-reporting",
+      "account": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "validity": {
+    "from": "2026-01-01T00:00:00Z"
+  }
+}

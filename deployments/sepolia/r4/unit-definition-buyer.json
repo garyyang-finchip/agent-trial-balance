@@ -1,0 +1,40 @@
+{
+  "auf": "1.0",
+  "kind": "unit-definition",
+  "unit": {
+    "name": "ATB revision 4 evidence agent, buyer of metered compute",
+    "summary": "One running agent with one settlement wallet that buys GPU compute metered in GPU-seconds and settled from escrow; its books are kept by a delegate of the controller.",
+    "tags": [
+      "agent",
+      "atb-evidence"
+    ]
+  },
+  "elements": [
+    {
+      "kind": "agent",
+      "ref": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "relations": [],
+  "ports": [
+    {
+      "id": "settlement",
+      "direction": "inout",
+      "class": "funds"
+    },
+    {
+      "id": "compute",
+      "direction": "in",
+      "class": "capacity"
+    }
+  ],
+  "authorities": [
+    {
+      "role": "definition-controller",
+      "account": "eip155:11155111:0x17aB67E63c3881B095fe507B364Ca69e728B60ab"
+    }
+  ],
+  "validity": {
+    "from": "2026-01-01T00:00:00Z"
+  }
+}

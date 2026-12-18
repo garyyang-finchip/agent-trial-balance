@@ -102,3 +102,17 @@ A third review on the Magicians thread (topic 30650, post 9) found that a kind 2
 | A new controller | Grants again the reporters it wants; it does not have to find and revoke the grants of the former controller, which no longer count; if control returns to the former controller, its grants count again | 4.2, Rationale, Security |
 
 Function signatures, events and interface identifiers are unchanged; the storage layout of the registry changed, so the contracts were redeployed on Sepolia (run of 2026-12-15 in `docs/sepolia-evidence.md`). New acceptance case 7 runs the sequence verified, controller changed, granted by the new controller.
+
+## Revision 4: metered services settled from escrow
+
+Two posts on the Magicians thread (topic 30650, posts 11 and 12). The first confirmed the revision 3 fix on chain and suggested naming the controller in `ReportingGranted`. The second asked how a metered service, consumed continuously and settled from escrow after a lag, is recognized by the buyer and by the provider, what the measurement record commits to, and how a refund decided after the close is booked.
+
+| Question | Decision | ERC sections |
+|---|---|---|
+| Which grant an event speaks for | `ReportingGranted` names the controller that made or withdrew the grant, as a non-indexed field, so an indexer can follow grants per controller without reading storage. Events are not part of interface identifiers, which are unchanged | 9.1 |
+| Recognition of a metered service | No profile changes. Under the accrual base profiles the buyer recognizes at consumption, measured by the meter (payables rule: when the service is received); the provider recognizes when the consideration is unconditional (service-income rule), which for escrow with a dispute window is the release. Under the settled profile both recognize at settlement | 4.4 |
+| Escrow | An asset of the payer, owned but restricted (`1500`), outside the cash scope until release. Escrow that funds the consideration of a service is a provider payment (operating); a pledge that secures an obligation without paying it stays financing, as the base profiles say | 4.4 |
+| A refund decided after the close | New information: an estimate change in the current period (kind 2 with a `correctionRef` naming the accrual); the closed period is not revised. A revision (kind 5) is for an error in information available at the close | 4.4, 5.3 |
+| What a metered amount commits to | A `metered` entry in the measurement record: account, unit and class, interval, quantity, rate, rounding rule and attestation. Required for every leg whose amount follows from metered usage; readers recompute `quantity * rate` under the rule and report a mismatch or a missing leg. The record does not decide the period of recognition, which is the policy's | 5.3, Rationale |
+
+Changing a published base profile would change its `policyId` and break every stream that cites it, so the recognition answer is given from the existing rules and a different treatment (provider income at metering with a refund liability) is a derived profile. The event change alters the registry's bytecode, so the contracts were redeployed on Sepolia (run in `docs/sepolia-evidence.md`). New acceptance cases 8a and 8b run the straddle for the buyer and the provider.

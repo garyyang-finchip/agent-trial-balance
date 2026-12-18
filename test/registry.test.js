@@ -299,7 +299,9 @@ describe('ATBRegistry: authorization re-checked at every close (Section 4.2)', f
     await expect(env.registry.connect(env.delegate).openStream(input)).to.be.revertedWithCustomError(env.registry, 'NotReportingDelegate');
     // the former controller can no longer grant; the new controller grants the same account
     await expect(env.registry.connect(env.issuer).grantReporting(auf, 1, env.delegate.address, true)).to.be.revertedWithCustomError(env.registry, 'NotDefinitionController');
-    await env.registry.connect(env.other).grantReporting(auf, 1, env.delegate.address, true);
+    // the event names the controller that made the grant
+    await expect(env.registry.connect(env.other).grantReporting(auf, 1, env.delegate.address, true))
+      .to.emit(env.registry, 'ReportingGranted').withArgs(auf, 1, env.delegate.address, env.other.address, true);
     expect(await env.registry.isReportingDelegate(auf, 1, env.delegate.address)).to.equal(true);
     expect(await close(4, env.delegate)).to.equal(true);
     expect((await env.registry.streamOf(1)).authorizationVerified).to.equal(true); // the opening record is unchanged
